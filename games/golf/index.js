@@ -32,7 +32,7 @@ const CSS = `
 export async function start(ctx) {
   const { net, ui } = ctx;
   const esc = ui.esc;
-  const EXTREME = ctx.bots.level.tier === 'extreme';   // key stays 'hard' for Extreme, so everything else treats it as Hard
+  const EXTREME = ctx.bots.level.tier === 'extreme', EASY = ctx.bots.level.tier === 'easy';   // key stays 'hard' for Extreme, so everything else treats it as Hard
   const o = ctx.options;
   // ---------------------------------------------------------------- state
   const S = {
@@ -189,7 +189,7 @@ export async function start(ctx) {
     const bs = new Map();
     S.players.forEach((p, i) => { const t = hole.tees[i % hole.tees.length]; const b = C.makeBall(p.id, t.x, t.z, t.y, hole); if (p.gone) b.out = true; bs.set(p.id, b); });
     S.sim = { hole, balls: bs, t: 0, acc: 0, timeLeft: S.opts.time, first: null, endDelay: 0, snapAcc: 0, intro: INTRO_SECS + 0.3, bot: new Map(), plan: new Map(), mines: [], order: [], bonus: new Map(), ko: new Map(), pick: hole.pickups.map(() => ({ on: true, t: 0 })) };
-    S.players.forEach((p) => { if (p.bot) S.sim.bot.set(p.id, EXTREME ? 0.2 + Math.random() * 0.4 : 0.6 + Math.random() * 2); });
+    S.players.forEach((p) => { if (p.bot) S.sim.bot.set(p.id, EXTREME ? 0.2 + Math.random() * 0.4 : EASY ? 1.5 + Math.random() * 2.5 : 0.6 + Math.random() * 2); });
     S.holeIdx = idx;
     if (S.phase !== 'waiting') S.phase = 'playing';
     net.toAll(holeMsg());
@@ -345,6 +345,7 @@ export async function start(ctx) {
       const others = arr.filter((q) => q !== b && !q.sunk && !q.out);
       const dCup = C.distToCup(sim.hole, b.x, b.z);
       if (EXTREME) extremeItem(p.id, b, others, dCup, false);
+      else if (EASY && Math.random() > dt * 0.3) { /* beginners forget their power-ups */ }
       else if (b.item === 3 && others.some((q) => Math.hypot(q.x - b.x, q.z - b.z) < 3.2)) useItem(p.id);
       else if (b.item === 9 && others.length && Math.random() < dt * 0.6) useItem(p.id);
       else if (b.item === 6 && others.some((q) => C.distToCup(sim.hole, q.x, q.z) < dCup - 6)) useItem(p.id);
@@ -357,12 +358,14 @@ export async function start(ctx) {
       }
       if (b.frozen > 0) continue;
       if (!C.isResting(b)) { sim.bot.delete(p.id); continue; }
-      if (!sim.bot.has(p.id)) sim.bot.set(p.id, EXTREME ? 0.15 + Math.random() * 0.3 : 0.8 + Math.random() * 1.4);
+      if (!sim.bot.has(p.id)) sim.bot.set(p.id, EXTREME ? 0.15 + Math.random() * 0.3 : EASY ? 2 + Math.random() * 2.5 : 0.8 + Math.random() * 1.4);
       const w = sim.bot.get(p.id) - dt; sim.bot.set(p.id, w);
       if (w <= 0) {
         if (EXTREME) { extremeItem(p.id, b, others, dCup, true); planRequest(p, b, arr); continue; }
-        if ([1, 2, 5, 8].includes(b.item) || (b.item === 4 && dCup < 8)) useItem(p.id);
-        const sh = C.planShot(sim.hole, b, sim.t + 0.05, p.skill, S.opts.bots === 'easy' ? 0.5 : 1); applyShot(p.id, sh.a, sh.p); sim.bot.delete(p.id);
+        if (!EASY && ([1, 2, 5, 8].includes(b.item) || (b.item === 4 && dCup < 8))) useItem(p.id);
+        let sh = C.planShot(sim.hole, b, sim.t + 0.05, p.skill, S.opts.bots === 'easy' ? 0.5 : 1);
+        if (EASY) sh = C.easyError(sh, ctx.bots.level.mistakes);
+        applyShot(p.id, sh.a, sh.p); sim.bot.delete(p.id);
       }
     }
   }
@@ -483,11 +486,14 @@ export async function start(ctx) {
 
   // Floor of one tile as a height-mapped grid (ramps, banks, hills, kickers, gaps). UVs follow the lane.
   function tileFloor(hole, t) {
-    const N = 24, T = C.T, e = 1e-3, pos = [], uv = [], ok = [], idx = [];
+    const N = 24, T = C.T, e = 1e-3, pos = [], uv = [], ok = [], idx = [], col = [];
     for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) {
       const x = t.cx - T / 2 + T * i / N, z = t.cz - T / 2 + T * j / N;
       const h = C.heightAt(hole, Math.min(t.cx + T / 2 - e, Math.max(t.cx - T / 2 + e, x)), Math.min(t.cz + T / 2 - e, Math.max(t.cz - T / 2 + e, z)));
       pos.push(x, h ?? 0, z); ok.push(h !== null);
+      // height shading: how far this point sits above (lighter) or below (darker) the lane's own ramp, so joins between tiles stay seamless
+      const sAlong = Math.max(0, Math.min(1, ((x - t.cx) * t.d[0] + (z - t.cz) * t.d[1]) / T + 0.5)), rel = (h ?? t.h0) - (t.h0 + (t.h1 - t.h0) * sAlong), k = 1 + Math.max(-0.3, Math.min(0.4, rel * 0.85));
+      col.push(k, k, k);
       uv.push((x + z) / 3.5, (x - z) / 3.5); // world-space diagonal stripes: unbroken across every corner
     }
     const v = (i, j) => j * (N + 1) + i;
@@ -497,7 +503,7 @@ export async function start(ctx) {
       if (ok[b] && ok[c] && ok[dd]) idx.push(b, c, dd);
     }
     const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
     g.setIndex(idx); g.computeVertexNormals();
     const m = new THREE.Mesh(g, G.M.turf); m.receiveShadow = true;
     return m;
@@ -637,7 +643,6 @@ export async function start(ctx) {
       course.add(ball, label, blob); ballMeshes.set(p.id, { ball, label, blob, trail: new G.Trail(course, p.color), sink: 0, wasSunk: false });
     }
     const rs = G.railShadows(hole); if (rs) course.add(rs);
-    course.add(G.cupRings(hole));
     G.inkCourse(course);
     course.add(G.buildScenery(hole, gy, th));
     const dir = G.applyTheme(th, themeCtx); weather.set(th.weather);

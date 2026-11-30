@@ -598,6 +598,12 @@ export function planShot(hole, ball, t0, skill = 1, budget = 1, ex = null) {
   const noise = (1 - skill) * 0.15 + 0.03;
   return { a: best.a + (Math.random() * 2 - 1) * noise, p: Math.min(1, best.p * (1 + (Math.random() * 2 - 1) * noise)) };
 }
+// Beginner play for Easy bots: wobbly aim, power that is off by up to a third, and now and then a plain bad shot.
+export function easyError(sh, mistakes = 0.3) {
+  let a = sh.a + (Math.random() * 2 - 1) * 0.3, p = sh.p * (1 + (Math.random() * 2 - 1) * 0.32);
+  if (Math.random() < mistakes + 0.1) { a += (Math.random() < 0.5 ? -1 : 1) * (0.3 + Math.random() * 0.5); p *= 0.45 + Math.random() * 0.9; }
+  return { a, p: Math.max(0.08, Math.min(1, p)) };
+}
 export function botRun(hole, skill = 0.8) {
   const tee = hole.tees[0];
   const b = makeBall('par', tee.x, tee.z, tee.y, hole);
