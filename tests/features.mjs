@@ -48,6 +48,8 @@ try {
   check(s.results.teamGain && s.teamPts[0] + s.teamPts[1] > 0, `team points added (Red ${s.teamPts[0]} · Blue ${s.teamPts[1]})`);
   const prof = await B.evaluate(() => JSON.parse(localStorage.getItem('partyhub.profile.v1')));
   check(prof && prof.games === 1 && prof.trophies > 0, `guest's lifetime profile recorded the game (${prof?.trophies} trophies)`);
+  const hprof = await A.evaluate(() => JSON.parse(localStorage.getItem('partyhub.profile.v1')));
+  check(hprof && hprof.games === 1, `host's lifetime profile recorded the game too (${hprof?.trophies} trophies)`);
   check(await A.evaluate(() => !document.getElementById('resRematch').classList.contains('hidden')), 'host sees Rematch');
 
   await playCoinGrab(true);
@@ -67,6 +69,10 @@ try {
   await B.evaluate(() => { document.querySelector('[data-open=profile]')?.click(); });
   const ui = await B.evaluate(() => ({ stats: document.getElementById('profStats').textContent, fx: document.querySelectorAll('#fxPick button').length, dances: document.querySelectorAll('#dancePick button').length, locks: document.querySelectorAll('#hatPick2 button.locked').length }));
   check(/lifetime/.test(ui.stats) && ui.fx === 4 && ui.dances === 5 && ui.locks >= 1, `profile shows stats, ${ui.fx} name styles, ${ui.dances} dances, ${ui.locks} locked hats`);
+  await B.evaluate(() => document.querySelector('#profile [data-close], #profileClose')?.click());
+  await A.evaluate(() => window.__hub.act({ type: 'continue' }));
+  for (const p of [A, B]) await waitFor(p, () => window.__hub.screen === 'home' && !window.__hub.state, null, 10000, 'home after the crown podium');
+  check(true, 'crowning the champion ends the party: everyone is back on the home screen');
   const errs = [...A.errors, ...B.errors].filter((e) => !/WebSocket|ERR_CONNECTION_REFUSED/.test(e));
   if (errs.length) console.log(errs.join('\n'));
   check(errs.length === 0, 'no console errors');

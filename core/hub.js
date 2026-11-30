@@ -89,12 +89,22 @@ function musicSync() { if (!runtime && audio.ready) startMusic(); else stopMusic
 const stage = { renderer: null, scene: null, camera: null, items: [], key: '', mode: '', t: 0, confetti: null };
 function stageInit() {
   if (stage.renderer) return;
-  const r = new THREE.WebGLRenderer({ canvas: $('hubCanvas'), antialias: true, alpha: true });
+  const cv = $('hubCanvas');
+  cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); stage.lost = true; }, { once: true });
+  const r = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true });
   r.setPixelRatio(Math.min(2, devicePixelRatio)); r.shadowMap.enabled = true;
   stage.renderer = r; stage.scene = new THREE.Scene(); stage.camera = new THREE.PerspectiveCamera(35, 2, 0.1, 100);
   stage.scene.add(new THREE.HemisphereLight(0xffffff, 0x8899cc, 2.2));
   const d = new THREE.DirectionalLight(0xffffff, 1.8); d.position.set(3, 6, 5); stage.scene.add(d);
-  requestAnimationFrame(stageLoop);
+  if (!stage.looping) { stage.looping = true; requestAnimationFrame(stageLoop); }
+}
+// The browser dropped the hub's WebGL context (too many contexts over a long session): start over on a fresh canvas.
+function stageReset() {
+  for (const it of stage.items) disposeAvatar(it);
+  try { stage.renderer.dispose(); } catch { /* */ }
+  const old = $('hubCanvas'), cv = old.cloneNode(false); old.replaceWith(cv);
+  Object.assign(stage, { renderer: null, scene: null, items: [], key: '', lost: false });
+  stageInit(); stageSync();
 }
 function stageTarget() {
   if (runtime || document.body.classList.contains('in-game')) return null;
@@ -139,6 +149,7 @@ function stageBuild(mode) {
 }
 function stageLoop(now) {
   requestAnimationFrame(stageLoop);
+  if (stage.lost || stage.renderer.getContext().isContextLost()) stageReset();
   const t = stageTarget();
   if (!t) return;
   const r = t.el.getBoundingClientRect();
@@ -352,7 +363,7 @@ async function joinParty(code, quiet = false) {
 function leaveParty(msg = '') {
   unmountGame();
   if (net) { const n = net; net = null; n.leave(); }
-  S = null; ss.del(SESSION_KEY); ss.del(SAVE_KEY);
+  S = null; lastPhase = null; ss.del(SESSION_KEY); ss.del(SAVE_KEY);
   setUrl(null);
   $('reconnect').classList.add('hidden');
   for (const id of ['pause', 'settings', 'controls', 'profile', 'scoreboard']) $(id).classList.add('hidden');
@@ -486,7 +497,7 @@ function reduce(a, from) {
     case 'mode': if (host && S.phase === 'lobby' && ['pick', 'vote', 'shuffle'].includes(a.mode)) { S.mode = a.mode; S.votes = {}; if (a.n) S.shuffleLen = Math.max(2, Math.min(9, a.n | 0)); if (PLAYLISTS[a.playlist]) S.playlist = a.playlist; } break;
     case 'crown': if (host && S.phase === 'lobby' && S.history.length >= 2) {   // end the session with a podium + awards
       const all = S.players.map((p) => ({ id: p.id, name: p.name, color: p.color, hat: p.hat, skin: p.skin, hair: p.hair, hairColor: p.hairColor, trophies: p.trophies })).sort((a, b) => b.trophies - a.trophies);
-      S.podium = { top: all.slice(0, 3), all, games: S.history.length, awards: computeAwards(S.history, S.players), key: Date.now() };
+      S.podium = { top: all.slice(0, 3), all, games: S.history.length, awards: computeAwards(S.history, S.players), key: Date.now(), ends: true };
       S.phase = 'podium'; S.deadline = hnow() + 30000; S.game = null; S.results = null;
     } break;
     case 'rematch': if (host && S.phase === 'results' && !S.shuffle && S.results) { const id = S.results.gameId; if (fits(GAME_MAP[id], partyCount())) beginGame(id); } break;
@@ -685,7 +696,7 @@ function endEarly() {
   } else if (S.phase === 'setup' || S.phase === 'loading') { S.phase = 'lobby'; S.game = null; S.shuffle = null; }
 }
 function advance() {
-  if (S.phase === 'podium') { S.shuffle = null; S.podium = null; toLobby(); return; }
+  if (S.phase === 'podium') { const ends = S.podium?.ends; S.shuffle = null; S.podium = null; if (ends) { S.phase = 'ended'; S.deadline = 0; } else toLobby(); return; }
   if (S.shuffle) {
     S.shuffle.idx++;
     if (S.shuffle.idx < S.shuffle.list.length) {
@@ -720,10 +731,12 @@ function flush() {
 function sys(text) { addChat({ sys: true, text }); }
 
 // ---------------------------------------------------------------- everyone: react to the state
+let lastPhase = null;
 function applyState(s) {
-  const prev = S?.phase, prevV = S?.v;
-  S = s;
+  const prev = lastPhase, prevV = S?.v;
+  S = s; lastPhase = S.phase;
   if (!net) return;
+  if (S.phase === 'ended') { if (prev !== 'ended') endedParty(); return; }
   net.setRoster(S.players.filter((p) => !p.isBot).map((p) => ({ pid: p.id, addr: p.addr, human: true, connected: p.connected })));
   const want = phaseScreen();
   if (want !== screen) show(want);
@@ -731,6 +744,11 @@ function applyState(s) {
   render();
   syncGame();
   void prevV;
+}
+// Crowning the champion ends the party: everyone goes back to the home screen (host last, so the news reaches all).
+function endedParty() {
+  const msg = '👑 The party is over — thanks for playing!';
+  if (isHost()) setTimeout(() => leaveParty(msg), 1500); else leaveParty(msg);
 }
 function phaseScreen() {
   switch (S.phase) {
@@ -905,7 +923,7 @@ $('playlist').innerHTML = Object.entries(PLAYLISTS).map(([k, p]) => `<option val
 $('playlist').onchange = () => act({ type: 'mode', mode: 'shuffle', n: +$('shuffleLen').value, playlist: $('playlist').value });
 $('teamsBtn').onclick = () => { audio.play('click'); act({ type: 'teams', on: !S.teams }); };
 $('teamShuffle').onclick = () => { audio.play('click'); act({ type: 'teamShuffle' }); };
-$('crownBtn').onclick = () => { if (confirm('End the session and crown the party champion?')) act({ type: 'crown' }); };
+$('crownBtn').onclick = () => { if (confirm('Crown the party champion? The party ends after the podium and everyone goes back to the home screen.')) act({ type: 'crown' }); };
 $('resRematch').onclick = () => { audio.play('click'); act({ type: 'rematch' }); };
 $('addBot').onclick = () => { audio.play('click'); act({ type: 'bot+' }); };
 $('remBot').onclick = () => { audio.play('click'); act({ type: 'bot-' }); };
@@ -991,7 +1009,8 @@ function renderPodium() {
   const top = P.top;
   $('podTitle').textContent = top[0] ? `${top[0].name} is the party champion!` : 'Champion!';
   $('podNames').innerHTML = [1, 0, 2].map((i) => top[i] ? `<div>${MEDAL[i]} ${esc(top[i].name)} <small>(+${top[i].trophies}🏆)</small></div>` : '').join('');
-  $('podWait').textContent = countdownText(S.deadline, 'Back to the lobby in');
+  $('podWait').textContent = countdownText(S.deadline, P.ends ? 'The party ends in' : 'Back to the lobby in');
+  $('podContinue').textContent = P.ends ? 'End party' : 'Back to lobby';
   const aw = P.awards || [];
   const html = aw.map((a, i) => `<div class="award" style="animation-delay:${0.4 + i * 0.25}s"><span class="ai">${a.icon}</span><div><b>${esc(a.title)}</b><div>${nameHTML(find(a.id) || P.all.find((x) => x.id === a.id))} · ${esc(a.detail)}</div></div></div>`).join('');
   if ($('podAwards').dataset.k !== String(P.key)) { $('podAwards').innerHTML = html; $('podAwards').dataset.k = String(P.key); }
