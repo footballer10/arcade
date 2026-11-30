@@ -10,6 +10,7 @@ import { input, CONTROL_MAP } from './input.js';
 import { $, el, esc, toast, banner, countdown, clearCenter, tableHTML } from './ui.js';
 import { buildAvatar, disposeAvatar, dance, DANCE_IDS, HATS, HAT_LABELS, SKINS, HAIRS, HAIR_LABELS, HAIR_COLORS } from './avatar.js';
 import * as prof from './profile.js';
+import * as cloud from './cloud.js';
 import { computeAwards } from './awards.js';
 import { PALETTE, css } from './palette.js';
 import { makeBot, BOT_LEVELS } from './bots.js';
@@ -221,6 +222,11 @@ function renderProfile() {
 }
 let profileT = 0, previewDanceUntil = 0;
 // Lifetime stats, titles and unlockable name styles / dances (core/profile.js), in the profile pop-up and home screen.
+// Developer gifts (admin.html): collected at start and every minute outside games.
+function claimGifts() {
+  cloud.claimGifts((what, note) => { audio.play('win'); toast(`🎁 The developer gave you ${what}!${note ? ' “' + note + '”' : ''}`, 'gold', 6000); renderUnlocks(); renderProfile(); });
+}
+if (cloud.enabled()) { cloud.seen(profile()); setTimeout(claimGifts, 2000); setInterval(() => { if (!runtime) claimGifts(); }, 60000); }
 function renderUnlocks() {
   const st = prof.stats(), tl = prof.titles(), nx = prof.nextTier();
   $('homeStats').textContent = `⭐ ${st.trophies} 🏆`;
@@ -229,14 +235,17 @@ function renderUnlocks() {
   $('profStats').innerHTML = `<div class="ps-big">🏆 ${st.trophies} <small>lifetime trophies</small></div><div>${st.games} games · ${st.wins} wins${nx ? ` · next title <b>${nx[1]}</b> at ${nx[0]} 🏆` : ''}</div>${best ? `<div class="muted">${best}</div>` : ''}`;
   const cur = settings.get('title');
   $('titleSel').innerHTML = `<option value="">No title</option>` + tl.map((t) => `<option ${t === cur ? 'selected' : ''}>${esc(t)}</option>`).join('');
-  $('fxPick').innerHTML = prof.NAME_FX.map((f) => `<button data-fx="${f.id}" class="${settings.get('nameFx') === f.id ? 'sel' : ''} ${prof.unlocked(f.need) ? '' : 'locked'}"><span class="nfx ${f.id ? 'nfx-' + f.id : ''}">${f.label}</span>${prof.unlocked(f.need) ? '' : `<small class="lock"> 🔒${f.need}</small>`}</button>`).join('');
-  $('dancePick').innerHTML = prof.DANCES.map((d) => `<button data-dance="${d.id}" class="${settings.get('dance') === d.id ? 'sel' : ''} ${prof.unlocked(d.need) ? '' : 'locked'}">${d.label}${prof.unlocked(d.need) ? '' : `<small class="lock"> 🔒${d.need}</small>`}</button>`).join('');
+  $('fxPick').innerHTML = prof.NAME_FX.map((f) => `<button data-fx="${f.id}" class="${settings.get('nameFx') === f.id ? 'sel' : ''} ${prof.fxUnlocked(f.id) ? '' : 'locked'}"><span class="nfx ${f.id ? 'nfx-' + f.id : ''}">${f.label}</span>${prof.fxUnlocked(f.id) ? '' : `<small class="lock"> 🔒${f.need}</small>`}</button>`).join('');
+  $('dancePick').innerHTML = prof.DANCES.map((d) => `<button data-dance="${d.id}" class="${settings.get('dance') === d.id ? 'sel' : ''} ${prof.danceUnlocked(d.id) ? '' : 'locked'}">${d.label}${prof.danceUnlocked(d.id) ? '' : `<small class="lock"> 🔒${d.need}</small>`}</button>`).join('');
 }
 // count each finished game once in this player's lifetime profile, and announce new unlocks
 function recordMine() {
   const r = S.results; if (!r || !(pid in r.places)) return;
   const before = prof.stats().trophies;
   if (!prof.recordGame(r.gameId, `${S.code}:${r.round}`, r.places[pid], r.awards[pid] || 0)) return;
+  cloud.logPlay({ game: r.gameId, place: r.places[pid], of: Object.keys(r.places).length, trophies: r.awards[pid] || 0, party: S.code, early: !!r.early,
+    with: (r.roster || []).filter((p) => p.id !== pid).map((p) => (p.isBot ? '🤖' : '') + p.name).slice(0, 12) });
+  cloud.seen(profile(), S.code);
   const after = prof.stats().trophies;
   const news = [...Object.entries(prof.HAT_UNLOCK).map(([h, n]) => [HAT_LABELS[h] + ' hat', n]), ...prof.NAME_FX.map((f) => [f.label + ' name style', f.need]), ...prof.DANCES.map((d) => [d.label + ' dance', d.need])]
     .filter(([, n]) => n > before && n <= after).map(([what]) => what);
@@ -252,10 +261,10 @@ buildPickers('colorPick', 'hatPick'); buildPickers('colorPick2', 'hatPick2');
 buildLookPickers('skinPick', 'hairPick', 'hairColPick'); buildLookPickers('skinPick2', 'hairPick2', 'hairColPick2');
 $('titleSel').onchange = () => { settings.set('title', $('titleSel').value); profileChanged(); };
 $('fxPick').onclick = (e) => { const b = e.target.closest('[data-fx]'); if (!b) return; const f = prof.NAME_FX.find((x) => x.id === b.dataset.fx);
-  if (!prof.unlocked(f.need)) { audio.play('error'); toast(`🔒 ${f.label} unlocks at ${f.need} lifetime trophies`, 'bad', 2400); return; }
+  if (!prof.fxUnlocked(f.id)) { audio.play('error'); toast(`🔒 ${f.label} unlocks at ${f.need} lifetime trophies`, 'bad', 2400); return; }
   audio.play('click'); settings.set('nameFx', f.id); profileChanged(); };
 $('dancePick').onclick = (e) => { const b = e.target.closest('[data-dance]'); if (!b) return; const d = prof.DANCES.find((x) => x.id === b.dataset.dance);
-  if (!prof.unlocked(d.need)) { audio.play('error'); toast(`🔒 ${d.label} unlocks at ${d.need} lifetime trophies`, 'bad', 2400); return; }
+  if (!prof.danceUnlocked(d.id)) { audio.play('error'); toast(`🔒 ${d.label} unlocks at ${d.need} lifetime trophies`, 'bad', 2400); return; }
   audio.play('click'); settings.set('dance', d.id); previewDanceUntil = performance.now() + 3500; profileChanged(); };
 for (const id of ['nameIn', 'nameIn2']) $(id).addEventListener('input', () => { settings.set('name', $(id).value.trim().slice(0, 14)); profileChanged(); });
 if (settings.get('color') < 0) settings.set('color', Math.floor(Math.random() * 8));
@@ -736,6 +745,7 @@ function applyState(s) {
   const prev = lastPhase, prevV = S?.v;
   S = s; lastPhase = S.phase;
   if (!net) return;
+  if (prev === null) cloud.seen(profile(), S.code);   // joined / created a party
   if (S.phase === 'ended') { if (prev !== 'ended') endedParty(); return; }
   net.setRoster(S.players.filter((p) => !p.isBot).map((p) => ({ pid: p.id, addr: p.addr, human: true, connected: p.connected })));
   const want = phaseScreen();

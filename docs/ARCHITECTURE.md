@@ -21,6 +21,7 @@ core/music.js       ctx.music(style)          core/profile.js   lifetime stats, 
 core/awards.js      podium awards from S.history   core/bots.js   bot slots + difficulty tiers
 core/avatar.js      player character, hats, dances   core/input.js   control map   core/ui.js + ui.css   theme + HUD
 core/audio.js       one AudioContext, master/music/sfx buses   core/settings.js   volumes, sensitivity, quality
+core/cloud.js       optional Firebase (cloud-config.js): play log + developer gifts; admin.html = developer portal
 core/tune.js        tuning.js registry   core/portal.js + tools/portal.py   developer tuning portal (localhost only)
 games/registry.js   game manifests (PLAYABLE = what players see); games load with import() when a round starts
 ```

@@ -1,0 +1,26 @@
+{
+  "rules": {
+    ".read": "auth != null && auth.uid === 'OWNER_UID'",
+    ".write": "auth != null && auth.uid === 'OWNER_UID'",
+    "players": {
+      "$uid": {
+        ".write": "auth != null && auth.uid === $uid",
+        ".validate": "newData.child('name').isString() && newData.child('name').val().length <= 14"
+      }
+    },
+    "plays": {
+      "$uid": {
+        "$id": {
+          ".write": "auth != null && auth.uid === $uid && !data.exists()",
+          ".validate": "newData.child('game').isString() && newData.child('t').isNumber()"
+        }
+      }
+    },
+    "gifts": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        "$id": { ".write": "auth != null && auth.uid === $uid && !newData.exists()" }
+      }
+    }
+  }
+}

@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Arcade Admin</title>
+<link rel="stylesheet" href="core/ui.css">
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
+</script>
+<style>
+  html, body { overflow: auto; user-select: text; height: auto; min-height: 100%; }
+  main { position: relative; z-index: 1; max-width: 1180px; margin: 0 auto; padding: 20px 16px 60px; display: grid; gap: 18px; }
+  .ph-panel { text-align: left; }
+  h1 { margin: 0; font-size: 2rem; text-shadow: var(--stroke); }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .cols { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+  @media (max-width: 860px) { .cols { grid-template-columns: 1fr; } }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+  .kpi { background: var(--well); border-radius: 14px; padding: 10px 12px; }
+  .kpi b { display: block; font-size: 1.7rem; }
+  .kpi small { opacity: .85; }
+  table { width: 100%; border-collapse: collapse; font-size: .95rem; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 2px solid rgba(0,0,0,.15); vertical-align: top; }
+  th { opacity: .8; font-weight: normal; }
+  tbody tr { cursor: pointer; }
+  tbody tr:hover, tbody tr.sel { background: rgba(255,255,255,.14); }
+  .scroll { max-height: 460px; overflow: auto; }
+  .muted { opacity: .75; font-size: .9rem; }
+  .dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--ink); vertical-align: -1px; margin-right: 6px; }
+  .online { color: #8dff7a; }
+  .msg { min-height: 1.3em; }
+  .bad { color: #ffb3b3; }
+  .gift { display: grid; gap: 8px; grid-template-columns: 1fr 1fr; }
+  .gift > * { min-width: 0; }
+  .gift .full { grid-column: 1 / -1; }
+  code { background: rgba(0,0,0,.25); padding: 1px 6px; border-radius: 6px; font-family: ui-monospace, monospace; font-size: .85rem; user-select: all; }
+</style>
+</head>
+<body>
+<main>
+  <div class="row"><h1>🛠️ Arcade admin</h1><span class="sp" style="flex:1"></span><span id="who" class="muted"></span>
+    <button id="refresh" class="ph-btn small hidden">↻ Refresh</button><button id="signout" class="ph-btn small hidden">Sign out</button></div>
+
+  <section id="setup" class="ph-panel purple hidden"><div class="ph-head"><span class="ic">⚙️</span>Not set up yet</div>
+    <p>Put your Firebase project's <code>apiKey</code> and <code>databaseURL</code> in <code>core/cloud-config.js</code>, then reload.</p></section>
+
+  <section id="login" class="ph-panel purple hidden"><div class="ph-head"><span class="ic">🔑</span>Developer sign-in</div>
+    <form id="loginForm" class="row"><input id="email" type="email" placeholder="email" autocomplete="username" required>
+      <input id="pass" type="password" placeholder="password" autocomplete="current-password" required>
+      <button class="ph-btn">Sign in</button></form>
+    <p id="loginMsg" class="msg"></p></section>
+
+  <section id="dash" class="hidden" style="display:grid;gap:18px">
+    <div class="ph-panel purple"><div class="ph-head"><span class="ic">📊</span>Overview<span class="sp"></span><span id="updated" class="muted"></span></div>
+      <div id="kpis" class="kpis"></div><p id="byGame" class="muted"></p></div>
+    <div class="cols">
+      <div class="ph-panel purple"><div class="ph-head"><span class="ic">👥</span>Players<span class="sp"></span>
+        <input id="search" placeholder="search" style="width:140px;padding:4px 10px"></div>
+        <div class="scroll ph-well"><table><thead><tr><th>Player</th><th>Last seen</th><th>Games</th><th>Wins</th><th>🏆</th></tr></thead><tbody id="players"></tbody></table></div></div>
+      <div class="ph-panel purple"><div class="ph-head"><span class="ic">🎁</span><span id="giftHead">Give items</span></div>
+        <form id="giftForm" class="gift">
+          <select id="giftTo" class="full"></select>
+          <select id="giftKind"><option value="hat">Hat</option><option value="fx">Name style</option><option value="dance">Dance</option><option value="title">Title</option><option value="trophies">Trophies</option></select>
+          <span id="giftValWrap"></span>
+          <input id="giftNote" class="full" maxlength="60" placeholder="note (optional), shown with the gift">
+          <button class="ph-btn full">Send gift</button>
+        </form>
+        <p id="giftMsg" class="msg"></p>
+        <div id="pending" class="muted"></div></div>
+    </div>
+    <div class="ph-panel purple"><div class="ph-head"><span class="ic">🕹️</span><span id="feedHead">Recent games</span><span class="sp"></span>
+      <button id="feedAll" class="ph-btn small hidden">Show everyone</button></div>
+      <div class="scroll ph-well"><table><thead><tr><th>When</th><th>Player</th><th>Game</th><th>Place</th><th>🏆</th><th>Played with</th><th>Party</th></tr></thead><tbody id="feed"></tbody></table></div></div>
+  </section>
+</main>
+<script type="module" src="core/admin.js"></script>
+</body>
+</html>

@@ -41,6 +41,8 @@ jobs:
       - run: npm ci && npm install --no-save playwright@1.63.0 && npx playwright install --with-deps chromium
       - run: node features.mjs
         timeout-minutes: 10
+      - run: node cloud.mjs
+        timeout-minutes: 10
       - run: node party.mjs
         timeout-minutes: 10
       - run: node solo.mjs
