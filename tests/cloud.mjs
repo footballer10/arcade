@@ -30,7 +30,7 @@ async function fake(ctx) {
     r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(out) });
   });
 }
-const base = `http://127.0.0.1:8080/index.html?dev=1&peer=127.0.0.1:9000${RELAY}&testfps=4`;
+const base = `http://127.0.0.1:8080/index.html?dev=1&cloud=1&peer=127.0.0.1:9000${RELAY}&testfps=4`;
 const pctx = await context(); await fake(pctx);
 const A = await openPage(pctx, base, 'A');
 const actx = await context(); await fake(actx);

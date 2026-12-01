@@ -5,7 +5,9 @@ import { CLOUD } from './cloud-config.js';
 import * as prof from './profile.js';
 
 const KEY = 'partyhub.cloud.v1';
-const on = () => !!(CLOUD.apiKey && CLOUD.databaseURL) && !/[?&]cloud=off/.test(location.search);
+// off for local copies and tests (they would fill the real log) unless ?cloud=1
+const local = /^(localhost|127\.0\.0\.1|arcade\.test)$/.test(location.hostname) && !/[?&]cloud=1/.test(location.search);
+const on = () => !!(CLOUD.apiKey && CLOUD.databaseURL) && !local && !/[?&]cloud=off/.test(location.search);
 let auth = null, pending = null;
 try { auth = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { /* */ }
 const saveAuth = () => { try { localStorage.setItem(KEY, JSON.stringify(auth)); } catch { /* */ } };
