@@ -16,7 +16,7 @@ body.in-game { background: #111; }
 
 /* ---------------------------------------------------------------- home */
 .home-wrap { text-align: center; position: relative; z-index: 1; }
-.logo { margin: 0 0 2px; font-weight: 400; font-size: clamp(3rem, 6.4vw, 5.2rem); line-height: 1; letter-spacing: .02em; }
+.logo { margin: 0 0 18px; font-weight: 400; font-size: clamp(3rem, 6.4vw, 5.2rem); line-height: 1; letter-spacing: .02em; }
 .logo i { font-style: normal; display: inline-block; text-shadow: var(--stroke-3), 0 7px 0 var(--ink); animation: ph-bob 2.8s ease-in-out infinite; }
 .logo .w1 i { color: var(--yellow); } .logo .w2 i { color: #fff; }
 .logo i:nth-child(2) { animation-delay: .12s; } .logo i:nth-child(3) { animation-delay: .24s; } .logo i:nth-child(4) { animation-delay: .36s; }
