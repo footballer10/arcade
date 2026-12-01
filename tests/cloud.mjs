@@ -64,7 +64,7 @@ try {
   if (process.env.SHOT) { await D.setViewportSize({ width: 1280, height: 800 }); await D.screenshot({ path: process.env.SHOT, fullPage: true }); }
 
   check(!(await A.evaluate(() => import('/core/profile.js').then((m) => m.hatUnlocked('halo')))), 'halo still locked before the gift arrives');
-  await A.reload();
+  await A.goto(base);
   await waitFor(A, () => [...document.querySelectorAll('.ph-toast')].some((t) => /gave you/.test(t.textContent)), null, 15000, 'gift toast');
   check(await A.evaluate(() => import('/core/profile.js').then((m) => m.hatUnlocked('halo'))), 'gift arrived: halo hat unlocked, with a toast');
   check(!Object.keys(DB.gifts?.[uid] || {}).length, 'collected gift removed (cannot be collected twice)');
