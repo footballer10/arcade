@@ -84,6 +84,10 @@ body.in-game { background: #111; }
 .players li .ph-dot { display: none; }
 .players li .nm { flex: 1; min-width: 60px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .players li .nm small { font-size: .7em; opacity: .85; }
+.players li .nm[data-rename] { cursor: text; }
+.players li .nm .pen { opacity: .5; }
+.players li .nm[data-rename]:hover .pen { opacity: 1; }
+.players li .nm input.bot-rename { width: 100%; max-width: 160px; padding: 2px 8px; font-size: .95rem; border-width: 2px; }
 .players li .tags { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; max-width: 46%; }
 .players li.off { opacity: .45; }
 .players li.me { outline: 3px solid var(--yellow); outline-offset: -3px; }

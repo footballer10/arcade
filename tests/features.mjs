@@ -15,6 +15,14 @@ async function playCoinGrab(rematch = false) {
 try {
   const code = await createParty(A, 'Host'); await joinByCode(B, 'Guest', code);
   for (let i = 0; i < 2; i++) await A.evaluate(() => window.__hub.act({ type: 'bot+' }));
+  // host renames a bot by clicking its name in the lobby; an empty name keeps the default
+  const botId = await A.evaluate(() => window.__hub.state.players.find((p) => p.isBot).id);
+  check(await B.evaluate(() => !document.querySelector('#playerList [data-rename]')), 'guests cannot rename bots');
+  await A.click(`#playerList [data-rename="${botId}"]`); await A.fill('#playerList input.bot-rename', 'Sir Beeps'); await A.press('#playerList input.bot-rename', 'Enter');
+  await waitFor(B, (id) => window.__hub.state.players.find((p) => p.id === id)?.name === 'Sir Beeps', botId, 5000, 'bot renamed');
+  await A.click(`#playerList [data-rename="${botId}"]`); await A.fill('#playerList input.bot-rename', '  '); await A.press('#playerList input.bot-rename', 'Enter');
+  await sleep(400);
+  check(await B.evaluate((id) => window.__hub.state.players.find((p) => p.id === id).name, botId) === 'Sir Beeps' && await A.evaluate(() => !document.querySelector('#playerList input')), 'host renamed a bot by clicking it; an empty name keeps the old one');
   await A.click('#teamsBtn'); await sleep(500);
   let s = await st(A);
   const teams = s.players.map((p) => p.team), reds = [0, 5, 3, 7];

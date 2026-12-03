@@ -122,7 +122,7 @@ function stageBuild(mode) {
   if (mode === 'me') list = [{ id: pid, ...profile(), color: me()?.color ?? (settings.get('color') >= 0 ? settings.get('color') : 1), hat: me()?.hat ?? settings.get('hat') }];
   else if (mode === 'party') list = S ? S.players.filter((p) => p.connected) : [];
   else if (mode === 'podium') list = (S?.podium?.top || []).map((t) => find(t.id) || t).filter(Boolean);
-  const key = mode + '|' + list.map((p) => [p.id, p.color, p.hat, p.skin, p.hair, p.hairColor].join(':')).join(',');
+  const key = mode + '|' + list.map((p) => [p.id, p.name, p.color, p.hat, p.skin, p.hair, p.hairColor].join(':')).join(',');
   if (key === stage.key) return;
   stage.key = key; stage.mode = mode;
   for (const it of stage.items) disposeAvatar(it);
@@ -516,6 +516,7 @@ function reduce(a, from) {
     case 'teams': if (host && S.phase === 'lobby') setTeams(!!a.on); break;
     case 'teamShuffle': if (host && S.phase === 'lobby' && S.teams) { setTeams(false); S.players.sort(() => Math.random() - 0.5); setTeams(true); S.players.sort((x, y) => (x.joinedAt || 0) - (y.joinedAt || 0)); } break;
     case 'teamSwap': { const t = find(a.id); if (host && S.phase === 'lobby' && S.teams && t) { t.team = 1 - t.team; t.color = teamColor(t.team, t); } break; }
+    case 'botName': { const b = host && find(a.id); if (b?.isBot && S.phase === 'lobby' && String(a.name || '').trim()) b.name = cleanName(a.name); } break;
     case 'bot-': if (host) { const b = a.id ? find(a.id) : [...S.players].reverse().find((q) => q.isBot); if (b?.isBot) S.players = S.players.filter((q) => q !== b); } break;
     case 'botLevel': if (host && BOT_LEVELS[a.level]) S.botLevel = a.level; break;
     case 'kick': {
@@ -864,6 +865,7 @@ function renderLobby() {
   const host = isHost(), m = me();
   $('roomCode').textContent = S.code;
   netBadgeSync();
+  if (document.activeElement?.classList.contains('bot-rename')) return;   // don't wipe the name being typed
   $('playerList').innerHTML = S.players.map((p) => {
     const tags = [];
     if (p.id === S.hostId) tags.push('<span class="ph-tag gold">HOST</span>');
@@ -874,7 +876,7 @@ function renderLobby() {
     const acts = host && p.id !== pid ? (p.isBot ? `<button class="ph-btn small danger" data-kick="${p.id}" title="Remove bot">✕</button>`
       : `<button class="ph-btn small" data-host="${p.id}" title="Make host">👑</button><button class="ph-btn small danger" data-kick="${p.id}" title="Kick">✕</button>`) : '';
     const rdy = p.isBot || p.ready;
-    return `<li class="${p.connected ? '' : 'off'} ${p.id === pid ? 'me' : ''}" style="--pc:${css(p.color)}" title="${p.id === pid ? 'You' : ''}"><span class="ph-dot" style="background:${css(p.color)}"></span><span class="nm">${nameHTML(p)}${p.title ? `<small class="ttl">${esc(p.title)}</small>` : ''}</span><span class="tags">${tags.join('')}${ping}</span>
+    return `<li class="${p.connected ? '' : 'off'} ${p.id === pid ? 'me' : ''}" style="--pc:${css(p.color)}" title="${p.id === pid ? 'You' : ''}"><span class="ph-dot" style="background:${css(p.color)}"></span><span class="nm" ${host && p.isBot ? `data-rename="${p.id}" title="Click to rename this bot"` : ''}>${nameHTML(p)}${host && p.isBot ? ' <small class="pen">✏️</small>' : ''}${p.title ? `<small class="ttl">${esc(p.title)}</small>` : ''}</span><span class="tags">${tags.join('')}${ping}</span>
       <span class="trophy">🏆 ${p.trophies}</span><span class="ready ${rdy ? 'on' : ''}">${rdy ? 'READY' : 'not ready'}</span><span class="acts">${acts}</span></li>`;
   }).join('') + `<li class="count-row">${S.players.length}/${MAX_PARTY} players${S.players.some((p) => !p.connected) ? ' · faded = reconnecting' : ''}</li>`;
   $('botLevel').value = S.botLevel;
@@ -917,6 +919,17 @@ function renderLeaderboard(target) {
     + `<div class="lb-note">${S.history.length} game${S.history.length === 1 ? '' : 's'} played · 1st +5 · 2nd +3 · 3rd +2 · others +1</div>`;
 }
 $('playerList').onclick = (e) => {
+  const rn = e.target.closest('[data-rename]');
+  if (rn && !rn.querySelector('input')) {   // host renames a bot in place: Enter / click away saves, Esc or empty keeps the name
+    const b = find(rn.dataset.rename); if (!b) return;
+    rn.innerHTML = `<input class="bot-rename" maxlength="14" value="${esc(b.name)}">`;
+    const inp = rn.firstChild; inp.focus(); inp.select();
+    let done = false;
+    const finish = (save) => { if (done) return; done = true; const v = inp.value.trim(); inp.blur(); if (save && v && v !== b.name) act({ type: 'botName', id: b.id, name: v }); render(); };
+    inp.onkeydown = (k) => { k.stopPropagation(); if (k.key === 'Enter') finish(true); if (k.key === 'Escape') finish(false); };
+    inp.onblur = () => finish(true);
+    return;
+  }
   const sw = e.target.closest('[data-swap]'); if (sw) { audio.play('click'); act({ type: 'teamSwap', id: sw.dataset.swap }); return; }
   const k = e.target.closest('[data-kick]'), h = e.target.closest('[data-host]');
   if (k) { audio.play('click'); act({ type: 'kick', id: k.dataset.kick }); }
