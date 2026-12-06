@@ -8,7 +8,7 @@ import { settings, store } from './settings.js';
 import { audio, startMusic, stopMusic } from './audio.js';
 import { input, CONTROL_MAP } from './input.js';
 import { $, el, esc, toast, banner, countdown, clearCenter, tableHTML } from './ui.js';
-import { buildAvatar, disposeAvatar, dance, DANCE_IDS, HATS, HAT_LABELS, SKINS, HAIRS, HAIR_LABELS, HAIR_COLORS } from './avatar.js';
+import { buildAvatar, disposeAvatar, dance, loadAvatarModels, DANCE_IDS, HATS, HAT_LABELS, SKINS, HAIRS, HAIR_LABELS, HAIR_COLORS } from './avatar.js';
 import * as prof from './profile.js';
 import * as cloud from './cloud.js';
 import { computeAwards } from './awards.js';
@@ -86,6 +86,8 @@ addEventListener('pointerdown', () => { audio.unlock(); musicSync(); }, { captur
 addEventListener('keydown', () => { audio.unlock(); }, { capture: true });
 function musicSync() { if (!runtime && audio.ready) startMusic(); else stopMusic(); }
 
+// Blender character / hair / hats: start loading now (home screen); the stage redraws with them when they arrive.
+const avatarModels = loadAvatarModels().then((ok) => { if (ok) stage.key = ''; return ok; });
 // ---------------------------------------------------------------- hub 3D stage (avatar previews, podium)
 const stage = { renderer: null, scene: null, camera: null, items: [], key: '', mode: '', t: 0, confetti: null };
 function stageInit() {
@@ -800,6 +802,7 @@ async function syncGame() {
   mountingRound = g.round;
   let mod;
   try { mod = await loadGame(g.id); } catch (e) { console.error(e); toast('Could not load ' + GAME_MAP[g.id].name, 'bad'); mountingRound = null; return; }
+  await Promise.race([avatarModels, new Promise((r) => setTimeout(r, 8000))]);   // games build players from the Blender models
   if (!S || S.game?.round !== g.round || !['loading', 'countdown', 'playing'].includes(S.phase) || runtime) { mountingRound = null; return; }
   stopMusic();
   document.body.classList.add('in-game'); input.gameActive = true; stageSync();

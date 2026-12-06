@@ -8,7 +8,11 @@
 //   ctx.avatar.dispose(a)                          // frees its own materials (shared geometry is kept)
 // player fields used: color (palette index), hat, skin (0-5), hair (style key), hairColor (0-5). Missing fields get
 // stable defaults derived from the player id, so older callers keep working.
+// The look comes from Blender models (core/models/avatar.glb, made by tools/blender/avatar.py): call
+// loadAvatarModels() once (the hub does, on the home screen). Until it has loaded, or if it cannot load, the
+// code-drawn versions below are used, so build/hat/dispose always work.
 import * as THREE from 'three';
+import { loadModels, sharedMaterials } from './models.js';
 import { hex } from './palette.js';
 
 export const HATS = ['none', 'cap', 'tophat', 'crown', 'beanie', 'party', 'horns', 'halo', 'propeller', 'wizard', 'viking'];
@@ -59,6 +63,10 @@ const hashId = (s) => { let h = 7; for (const c of String(s || '')) h = (h * 31 
 
 // A hat on its own, origin at the top of the wearer's head (sized for a ~0.4 radius head).
 export function buildHat(kind, color = 0xffffff) {
+  if (MODEL?.hat[kind]) return modelHat(kind, color);
+  return codeHat(kind, color);
+}
+function codeHat(kind, color = 0xffffff) {
   const g = new THREE.Group(); g.name = 'hat';
   const tint = toon(new THREE.Color(color).lerp(new THREE.Color(0x1d1633), 0.25).getHex());
   g.userData.ownMats = [tint];
@@ -98,6 +106,10 @@ function buildHair(style, mat, head) {
 
 // player: {id, color (palette index), hat, skin, hair, hairColor}
 export function buildAvatar(player = {}) {
+  if (MODEL) return modelAvatar(player);
+  return codeAvatar(player);
+}
+function codeAvatar(player = {}) {
   const h = hashId(player.id || player.name);
   const shirt = hex(player.color ?? 0);
   const skinM = toon(SKINS[player.skin ?? (h % SKINS.length)] ?? SKINS[1]);
@@ -141,8 +153,14 @@ export function buildAvatar(player = {}) {
     mesh(G.shoe, M.sole, 0, -0.575, 0.06, hp).scale.set(1.05, 0.25, 1.05); void shoe;
     legs.push(hp);
   }
-  root.userData = {
-    rig, body, head, arms, legs, hat, ownMats: [skinM, hairM, shirtM, darkShirt, ...hat.userData.ownMats],
+  root.userData = poseRig({ rig, body, head, arms, legs, hat, ownMats: [skinM, hairM, shirtM, darkShirt, ...hat.userData.ownMats] });
+  root.userData.setPose({ t: 0 });
+  return root;
+}
+// idle bob / run cycle / jump tuck on the shared joints (both the Blender and the code-drawn character)
+function poseRig(u) {
+  const { rig, body, head, arms, legs, hat } = u;
+  return Object.assign(u, {
     setPose({ run = 0, t = performance.now() / 1000, jump = 0 } = {}) {
       const ph = t * 11, sw = Math.sin(ph) * run;
       const breathe = Math.sin(t * 2.2) * (1 - run);
@@ -156,7 +174,39 @@ export function buildAvatar(player = {}) {
       head.position.y = 0.34 + breathe * 0.01;
       if (hat.userData.spin) hat.userData.spin.rotation.y = t * 14;
     },
-  };
+  });
+}
+
+// ---------------------------------------------------------------- Blender models
+let MODEL = null, loading = null;
+/** Load the Blender models once. Resolves true when loaded (false if they could not load: code-drawn look stays). */
+export function loadAvatarModels(url = new URL('./models/avatar.glb', import.meta.url).href) {
+  if (/[?&]models=off/.test(location.search)) return Promise.resolve(false);
+  return loading ||= loadModels(url, { joints: ['rig', 'body', 'neck', 'head', 'armL', 'armR', 'legL', 'legR', 'hat_propeller_spin'] }).then((lib) => {
+    if (!lib.has('character')) return false;
+    for (const g of lib.geometries) SHARED_GEO.add(g);
+    MODEL = { lib, hat: Object.fromEntries(HATS.filter((h) => lib.has('hat_' + h)).map((h) => [h, true])) };
+    return true;
+  }).catch((e) => { console.warn('avatar models did not load, keeping the code-drawn look', e); return false; });
+}
+export const avatarModelsLoaded = () => !!MODEL;
+function modelHat(kind, color) {
+  const g = MODEL.lib.get('hat_' + kind, { tint: new THREE.Color(color).lerp(new THREE.Color(0x1d1633), 0.25).getHex() }); g.name = 'hat';
+  g.userData = { ownMats: [], spin: g.getObjectByName('hat_propeller_spin') || null };
+  return g;
+}
+function modelAvatar(player) {
+  const h = hashId(player.id || player.name);
+  const shirt = hex(player.color ?? 0), hairC = HAIR_COLORS[player.hairColor ?? ((h >> 3) % HAIR_COLORS.length)] ?? HAIR_COLORS[0];
+  const colors = { skin: SKINS[player.skin ?? (h % SKINS.length)] ?? SKINS[1], hair: hairC, brow: hairC, shirt,
+    shirtDark: new THREE.Color(shirt).lerp(new THREE.Color(0x1d1633), 0.35).getHex() };
+  const root = MODEL.lib.get('character', colors); root.name = 'avatar';
+  const style = HAIRS.includes(player.hair) ? player.hair : HAIRS[(h >> 6) % (HAIRS.length - 1)];
+  const head = root.getObjectByName('head');
+  if (MODEL.lib.has('hair_' + style)) head.add(MODEL.lib.get('hair_' + style, colors));
+  const hat = buildHat(player.hat || 'none', shirt); hat.position.set(0, 0.25, 0); hat.scale.setScalar(0.92); head.add(hat);
+  const n = (k) => root.getObjectByName(k);
+  root.userData = poseRig({ rig: n('rig'), body: n('body'), head, arms: [n('armL'), n('armR')], legs: [n('legL'), n('legR')], hat, ownMats: [] });
   root.userData.setPose({ t: 0 });
   return root;
 }
@@ -165,7 +215,7 @@ export function disposeAvatar(obj) {
   obj.traverse((o) => {
     if (o.geometry && !SHARED_GEO.has(o.geometry)) o.geometry.dispose();
     const mats = Array.isArray(o.material) ? o.material : o.material ? [o.material] : [];
-    for (const m of mats) if (!SHARED_MAT.has(m)) m.dispose();
+    for (const m of mats) if (!SHARED_MAT.has(m) && !sharedMaterials.has(m)) m.dispose();
   });
   obj.removeFromParent();
 }

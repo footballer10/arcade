@@ -8,6 +8,7 @@ import { scopedUI } from './ui.js';
 import { audio } from './audio.js';
 import { settings, QUALITY } from './settings.js';
 import { buildAvatar, buildHat, disposeAvatar } from './avatar.js';
+import { loadModels } from './models.js';
 import { createRenderer, disposeObject, applyQuality } from './three-utils.js';
 import { createRng } from './rng.js';
 import { BOT_LEVELS, BotBrain } from './bots.js';
@@ -67,6 +68,8 @@ export class GameRuntime extends Emitter {
       quality: () => QUALITY[settings.get('quality')] || QUALITY.high,
       // avatars are remembered per player so the lag tests can measure how smoothly each one moves
       avatar: { build: (p, ...a) => { const o = buildAvatar(p, ...a); if (p?.id) rt.avatars.set(p.id, o); return o; }, hat: buildHat, dispose: disposeAvatar },
+      // Blender models for this game (tools/blender/<id>.py -> games/<id>/models.glb): freed when the game stops
+      models: (url) => loadModels(url).then((lib) => { this.cleanups.push(() => lib.dispose()); return lib; }),
       three: {
         createRenderer: (opts) => { const r = createRenderer(this.container, opts); this.renderers.add(r); liveStats.renderers++; return r; },
         dispose: disposeObject, applyQuality,

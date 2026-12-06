@@ -68,6 +68,8 @@ export async function start(ctx) {
   }
   const pillarMat = new THREE.MeshToonMaterial({ color: 0xff8c42 });
   for (const p of level.pillars) { const m = new THREE.Mesh(new THREE.CylinderGeometry(p.r, p.r * 1.1, p.h, 18), pillarMat); m.position.set(p.x, p.h / 2, p.z); m.castShadow = m.receiveShadow = true; scene.add(m); }
+  // pickups are Blender models (tools/blender/coingrab.py -> models.glb); simple shapes if the file can't load
+  const models = await ctx.models(new URL('./models.glb', import.meta.url).href).catch(() => null);
   const coinGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.12, 20), gemGeo = new THREE.OctahedronGeometry(0.45);
   const coinMat = new THREE.MeshToonMaterial({ color: 0xffd23f, emissive: 0x553300 }), gemMat = new THREE.MeshToonMaterial({ color: 0x4de1ff, emissive: 0x0a3a55 });
   const resize = () => { renderer.setSize(ctx.container.clientWidth, ctx.container.clientHeight); camera.aspect = ctx.container.clientWidth / ctx.container.clientHeight; camera.updateProjectionMatrix(); };
@@ -222,8 +224,11 @@ export async function start(ctx) {
     for (const [id, x, z, kind] of coins) {
       live.add(id);
       let m = coinMeshes.get(id);
-      if (!m) { m = new THREE.Mesh(kind ? gemGeo : coinGeo, kind ? gemMat : coinMat); m.castShadow = true; if (!kind) m.rotation.x = Math.PI / 2; scene.add(m); coinMeshes.set(id, m); }
-      m.position.set(x, 0.8 + Math.sin(now / 300 + id) * 0.15, z); m.rotation.y = now / 400 + id; if (!kind) m.rotation.z = now / 400;
+      if (!m) {
+        m = models?.get(kind ? 'gem' : 'coin') || new THREE.Mesh(kind ? gemGeo : coinGeo, kind ? gemMat : coinMat);
+        m.userData.flat = !models && !kind; m.castShadow = true; scene.add(m); coinMeshes.set(id, m);
+      }
+      m.position.set(x, 0.8 + Math.sin(now / 300 + id) * 0.15, z); m.rotation.y = now / 400 + id; if (m.userData.flat) m.rotation.x = Math.PI / 2;
     }
     for (const [id, m] of coinMeshes) if (!live.has(id)) { scene.remove(m); coinMeshes.delete(id); }
     // camera follows me (or the leader when spectating)

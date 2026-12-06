@@ -19,7 +19,8 @@ core/interp.js      SnapBuffer / AdaptiveDelay: smooth drawing of others from la
 core/runtime.js     builds ctx, runs frame/tick loops (ticks in step with drawn frames), force-cleans on stop
 core/music.js       ctx.music(style)          core/profile.js   lifetime stats, titles, unlocks (localStorage)
 core/awards.js      podium awards from S.history   core/bots.js   bot slots + difficulty tiers
-core/avatar.js      player character, hats, dances   core/input.js   control map   core/ui.js + ui.css   theme + HUD
+core/avatar.js      player character, hats, dances (Blender models core/models/avatar.glb; code-drawn fallback)
+core/models.js      Blender .glb loader in the arcade look (ctx.models); scripts in tools/blender/   core/input.js   control map   core/ui.js + ui.css   theme + HUD
 core/audio.js       one AudioContext, master/music/sfx buses   core/settings.js   volumes, sensitivity, quality
 core/cloud.js       optional Firebase (cloud-config.js): play log + developer gifts; admin.html = developer portal
 core/tune.js        tuning.js registry   core/portal.js + tools/portal.py   developer tuning portal (localhost only)

@@ -40,6 +40,7 @@ manifest = { id, dir?, name, tagline, minPlayers, maxPlayers, teams: false|2, su
 | `ui` | `status`, `timer`, `mini`, `abilities`, `bar`, `toast`, `banner`, `setScoreboard(fn)`, `el`, `esc` |
 | `audio`, `settings`, `quality()`, `music(style).start()` | sound buses; graphics preset; in-game music (`core/music.js` styles) |
 | `avatar.build(p)`, `avatar.hat(kind,color)`, `three.createRenderer()`, `three.dispose(obj)` | |
+| `models(url)` → `lib.get(name, colors?)` | Blender props (`games/<id>/models.glb`, see `tools/blender/README.md`) |
 | `bots.level` `{key, tier, rank, reaction, aimError, skill, mistakes}` | tiers easy/normal/hard/extreme (rank 0–3); extreme reports `key:'hard'` |
 | `teams` `{on, of(id), mates(id), names, colors}` | team mode (Red 0 / Blue 1) when the host turns it on: no friendly fire, team wins |
 | `setOut(bool)` | call when YOUR player is knocked out / back in: gives them the crowd bar (cheers, tomatoes) |
