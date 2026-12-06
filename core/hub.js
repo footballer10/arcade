@@ -87,7 +87,9 @@ addEventListener('keydown', () => { audio.unlock(); }, { capture: true });
 function musicSync() { if (!runtime && audio.ready) startMusic(); else stopMusic(); }
 
 // Blender character / hair / hats: start loading now (home screen); the stage redraws with them when they arrive.
-const avatarModels = loadAvatarModels().then((ok) => { if (ok) stage.key = ''; return ok; });
+// (after the page has loaded, so it never slows down opening the page or rejoining a party)
+const avatarModels = new Promise((r) => (document.readyState === 'complete' ? r() : addEventListener('load', () => r(), { once: true })))
+  .then(() => loadAvatarModels()).then((ok) => { if (ok) stage.key = ''; return ok; });
 // ---------------------------------------------------------------- hub 3D stage (avatar previews, podium)
 const stage = { renderer: null, scene: null, camera: null, items: [], key: '', mode: '', t: 0, confetti: null };
 function stageInit() {

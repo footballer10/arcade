@@ -19,7 +19,7 @@ def character():
     root = empty('character'); rig = empty('rig', parent=root)
     body = empty('body', (0, 0.62, 0), rig)
     def torso(bm):
-        segs, rings = 16, 7
+        segs, rings = 12, 6
         loops = []
         for j in range(rings):
             h = j / (rings - 1)
@@ -32,28 +32,28 @@ def character():
     finish(mesh_from('torso', torso), shirt, sub=1, parent=body)
     h = cyl('hem', 0.27, 0.07, (0, 0.04, 0), 20); h.scale = S(1.12, 1, 0.9); finish(h, dark, parent=body)
     finish(torus('collar', 0.15, 0.045, (0, 0.6, 0), 20, 8), dark, parent=body)
-    finish(sphere('hips', 0.27, (0, 0.0, 0), (1.04, 0.55, 0.82)), pants, parent=body)
+    finish(sphere('hips', 0.27, (0, 0.0, 0), (1.04, 0.55, 0.82), 14, 8), pants, parent=body)
     neck = empty('neck', (0, 0.7, 0), body); head = empty('head', (0, 0.34, 0), neck)
-    finish(sphere('headMesh', 0.36, (0, 0, 0), (1.0, 0.96, 0.95), 24, 16), skin, parent=head)
-    finish(sphere('jaw', 0.3, (0, -0.1, 0.05), (1.05, 0.7, 0.9), 16, 10), skin, parent=head)
+    finish(sphere('headMesh', 0.36, (0, 0, 0), (1.0, 0.96, 0.95), 20, 14), skin, parent=head)
+    finish(sphere('jaw', 0.3, (0, -0.1, 0.05), (1.05, 0.7, 0.9), 14, 8), skin, parent=head)
     for s in (-1, 1):
         sd = 'L' if s < 0 else 'R'
-        finish(sphere('ear' + sd, 0.075, (s * 0.35, -0.02, -0.02), (0.55, 1, 0.8), 12, 8), skin, parent=head)
-        finish(sphere('eye' + sd, 0.095, (s * 0.13, 0.03, 0.29), (0.95, 1.3, 0.62), 20, 12), white, parent=head)
-        finish(sphere('pupil' + sd, 0.06, (s * 0.13, 0.02, 0.338), (1, 1.2, 0.5), 16, 10), ink, parent=head)
-        finish(sphere('glint' + sd, 0.022, (s * 0.13 + 0.024, 0.065, 0.365), (1, 1, 0.5), 8, 6), white, parent=head)
+        finish(sphere('ear' + sd, 0.075, (s * 0.35, -0.02, -0.02), (0.55, 1, 0.8), 10, 6), skin, parent=head)
+        finish(sphere('eye' + sd, 0.095, (s * 0.13, 0.03, 0.29), (0.95, 1.3, 0.62), 14, 8), white, parent=head)
+        finish(sphere('pupil' + sd, 0.06, (s * 0.13, 0.02, 0.338), (1, 1.2, 0.5), 12, 8), ink, parent=head)
+        finish(sphere('glint' + sd, 0.022, (s * 0.13 + 0.024, 0.065, 0.365), (1, 1, 0.5), 6, 4), white, parent=head)
         tube('brow' + sd, [(s * 0.13 + math.cos(a) * 0.12, 0.06 + math.sin(a) * 0.12 - 0.0, 0.315 + 0.01 * math.sin(a)) for a in [math.radians(65 + 10 * i) for i in range(6)]], 0.016, brow, head)
-        finish(sphere('cheek' + sd, 0.055, (s * 0.21, -0.09, 0.285), (1.2, 0.75, 0.3), 12, 6), cheek, parent=head)
-    finish(sphere('nose', 0.05, (0, -0.035, 0.355), (1, 0.85, 0.8), 12, 8), skin, parent=head)
+        finish(sphere('cheek' + sd, 0.055, (s * 0.21, -0.09, 0.285), (1.2, 0.75, 0.3), 10, 5), cheek, parent=head)
+    finish(sphere('nose', 0.05, (0, -0.035, 0.355), (1, 0.85, 0.8), 10, 6), skin, parent=head)
     tube('smile', [(math.cos(a) * 0.085, -0.07 + math.sin(a) * 0.085, 0.33 + 0.012 * math.sin(a * 1)) for a in [math.radians(200 + 14 * i) for i in range(11)]], 0.02, mouthM, head)
-    finish(sphere('tongue', 0.035, (0, -0.15, 0.327), (1.3, 0.6, 0.5), 10, 6), tongue, parent=head)
+    finish(sphere('tongue', 0.035, (0, -0.15, 0.327), (1.3, 0.6, 0.5), 8, 5), tongue, parent=head)
     for s in (-1, 1):
         sd = 'L' if s < 0 else 'R'
         sh = empty('arm' + sd, (s * 0.33, 0.52, 0), body)
         finish(capsule('sleeve' + sd, 0.1, 0.12, (0, -0.1, 0)), shirt, sub=1, parent=sh)
         finish(capsule('forearm' + sd, 0.075, 0.14, (s * 0.02, -0.3, 0)), skin, sub=1, parent=sh)
-        finish(sphere('hand' + sd, 0.1, (s * 0.03, -0.45, 0.01), (0.9, 1.05, 0.75), 14, 10), skin, parent=sh)
-        finish(sphere('thumb' + sd, 0.04, (s * -0.02, -0.42, 0.08), (0.8, 1.3, 0.8), 10, 6), skin, parent=sh)
+        finish(sphere('hand' + sd, 0.1, (s * 0.03, -0.45, 0.01), (0.9, 1.05, 0.75), 10, 8), skin, parent=sh)
+        finish(sphere('thumb' + sd, 0.04, (s * -0.02, -0.42, 0.08), (0.8, 1.3, 0.8), 8, 5), skin, parent=sh)
         finish(cyl('cuff' + sd, 0.105, 0.05, (0, -0.2, 0), 14), dark, parent=sh)
         lg = empty('leg' + sd, (s * 0.14, 0.0, 0), body)
         finish(capsule('pantsLeg' + sd, 0.11, 0.25, (0, -0.24, 0)), pants, sub=1, parent=lg)
@@ -62,12 +62,12 @@ def character():
         for v in bm.verts:
             if v.co.y < -0.2 and v.co.z > 0.2: v.co.z -= 0.25
         bm.to_mesh(o.data); bm.free(); finish(o, shoe, sub=1, parent=lg)
-        finish(box('sole' + sd, (0.225, 0.045, 0.37), (0, -0.585, 0.065)), sole, sub=1, parent=lg, bevel=0.15)
+        finish(box('sole' + sd, (0.225, 0.045, 0.37), (0, -0.585, 0.065)), sole, sub=1, parent=lg)
         for k in range(3): finish(box(f'lace{sd}{k}', (0.12, 0.018, 0.02), (0, -0.47 - k * 0.015, 0.1 + k * 0.05)), sole, parent=lg)
 
 # ------------------------------------------------------------------ hair (origin = head center)
 def hair_cap(name, parent, front=0.2, back=-0.2, shell=True):
-    cap = sphere(name, 0.39, (0, 0.025, -0.02), (1.03, 1, 1.05), 24, 16)
+    cap = sphere(name, 0.39, (0, 0.025, -0.02), (1.03, 1, 1.05), 20, 12)
     bm = bmesh.new(); bm.from_mesh(cap.data)
     # blender: -y = front of the face. keep the crown; cut lower at the back, higher at the front (forehead)
     bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.z < -0.02 + (front if v.co.y < -0.2 else 0) + (back if v.co.y > 0.1 else 0)], context='VERTS')
@@ -79,7 +79,7 @@ def hair_cap(name, parent, front=0.2, back=-0.2, shell=True):
 def tufts(parent, n=5, y=0.31, spread=0.23):
     for i in range(n):
         x = -spread + 2 * spread * i / (n - 1); sc = 1.2 - abs(x) * 1.4
-        o = sphere(f'tuft{i}', 0.1, (x, y - abs(x) * 0.3, 0.22 - abs(x) * 0.15), (0.9 * sc, 0.5, 1.2 * sc), 12, 8)
+        o = sphere(f'tuft{i}', 0.1, (x, y - abs(x) * 0.3, 0.22 - abs(x) * 0.15), (0.9 * sc, 0.5, 1.2 * sc), 10, 6)
         o.rotation_euler = (math.radians(-35), 0, -x * 2.2); finish(o, hair, parent=parent)
 
 def hairs():
@@ -98,10 +98,10 @@ def hairs():
     for i in range(18):
         a = i / 18 * math.tau; ring = i % 2
         r, y = (0.3, 0.24) if ring == 0 else (0.2, 0.34)
-        finish(ico(f'curl{i}', 0.1 if ring == 0 else 0.11, (math.sin(a) * r, y, math.cos(a) * r - 0.04), 2), hair, parent=g)
+        finish(ico(f'curl{i}', 0.1 if ring == 0 else 0.11, (math.sin(a) * r, y, math.cos(a) * r - 0.04), 1), hair, parent=g)
     finish(ico('curlTop', 0.13, (0, 0.4, -0.03), 2), hair, parent=g)
     g = empty('hair_long'); hair_cap('capL', g); tufts(g, 4, 0.31, 0.2)
-    o = box('drape', (0.68, 0.6, 0.16), (0, -0.15, -0.24)); finish(o, hair, sub=2, parent=g)
+    o = box('drape', (0.68, 0.6, 0.16), (0, -0.15, -0.24)); finish(o, hair, sub=1, parent=g)
     for s in (-1, 1): finish(capsule('lock' + str(s), 0.075, 0.3, (s * 0.3, -0.16, 0.02), (1, 1, 0.8)), hair, sub=1, parent=g)
     g = empty('hair_ponytail'); hair_cap('capT', g); tufts(g, 4, 0.31, 0.2)
     finish(torus('tie', 0.07, 0.025, (0, 0.12, -0.39), 16, 6, rot=(0, 0, 0)), red, parent=g)
@@ -120,8 +120,8 @@ def hairs():
 def hats():
     # cap: rounded crown, button, curved visor, star badge
     g = empty('hat_cap')
-    finish(sphere('capDome', 0.42, (0, -0.05, 0), (1, 0.75, 1.02), 24, 14), tint, parent=g)
-    finish(sphere('capVisor', 0.33, (0, -0.06, 0.3), (1.0, 0.07, 0.72), 20, 8), tint, parent=g)
+    finish(sphere('capDome', 0.42, (0, -0.05, 0), (1, 0.75, 1.02), 20, 10), tint, parent=g)
+    finish(sphere('capVisor', 0.33, (0, -0.06, 0.3), (1.0, 0.07, 0.72), 16, 6), tint, parent=g)
     finish(sphere('capButton', 0.045, (0, 0.27, 0), (1, 0.6, 1)), tint, parent=g)
     star('capStar', 0.08, 0.02, white, (0, 0.1, 0.39), (math.radians(-30), 0, 0), g)
     # top hat: curled brim, slightly flared crown, red band
@@ -133,7 +133,7 @@ def hats():
     finish(box('thBuckle', (0.09, 0.07, 0.02), (0, 0.09, 0.315)), gold, parent=g, bevel=0.2)
     # crown
     g = empty('hat_crown')
-    n, pts = 60, 5
+    n, pts = 40, 5
     def band(bm):
         rings = []
         for frac in (0.0, 0.5, 1.0):
@@ -142,7 +142,7 @@ def hats():
         for j in range(2):
             for i in range(n): bm.faces.new((rings[j][i], rings[j][(i + 1) % n], rings[j + 1][(i + 1) % n], rings[j + 1][i]))
     o = mesh_from('crownBand', band); o.location = V(0, -0.02, 0); m = o.modifiers.new('thick', 'SOLIDIFY'); m.thickness = 0.035; m.offset = 0
-    finish(o, gold, sub=1, parent=g)
+    finish(o, gold, parent=g)
     finish(torus('crownRim', 0.33, 0.022, (0, -0.025, 0), 40, 6), gold, parent=g)
     finish(sphere('crownCushion', 0.31, (0, 0.04, 0), (1, 0.55, 1)), velvet, parent=g)
     for i in range(pts):
@@ -155,9 +155,9 @@ def hats():
     finish(box('crownX2', (0.1, 0.03, 0.03), (0, 0.38, 0)), gold, parent=g)
     # beanie: knit dome, ribbed cuff, fluffy pom-pom
     g = empty('hat_beanie')
-    finish(sphere('bnDome', 0.42, (0, -0.06, 0), (1.05, 0.95, 1.05), 24, 14), tint, parent=g)
-    finish(torus('bnCuff', 0.42, 0.065, (0, -0.06, 0), 32, 8, rot=(0, 0, 0)), tint, parent=g)
-    finish(torus('bnCuff2', 0.43, 0.05, (0, 0.03, 0), 32, 8), tint, parent=g)
+    finish(sphere('bnDome', 0.42, (0, -0.06, 0), (1.05, 0.95, 1.05), 20, 10), tint, parent=g)
+    finish(torus('bnCuff', 0.42, 0.065, (0, -0.06, 0), 28, 6, rot=(0, 0, 0)), tint, parent=g)
+    finish(torus('bnCuff2', 0.43, 0.05, (0, 0.03, 0), 28, 6), tint, parent=g)
     o = ico('bnPom', 0.12, (0, 0.38, 0), 2)
     for v in o.data.vertices: v.co *= 1 + 0.18 * math.sin(v.co.x * 90) * math.cos(v.co.y * 70 + v.co.z * 50)
     finish(o, white, parent=g)
@@ -186,11 +186,11 @@ def hats():
             o.rotation_euler = (0, s * -(0.8 - t * 0.5), 0); finish(o, steel, parent=g)
     # halo: glowing ring + sparkles
     g = empty('hat_halo')
-    finish(torus('haloRing', 0.3, 0.045, (0, 0.3, 0), 36, 10), halo, parent=g)
+    finish(torus('haloRing', 0.3, 0.045, (0, 0.3, 0), 28, 6), halo, parent=g)
     for i, (x, z) in enumerate([(0.34, 0.05), (-0.28, 0.2), (0.05, -0.33)]): star(f'haloSpark{i}', 0.04, 0.01, halo, (x, 0.36, z), (0, 0, i), g)
     # propeller beanie: rainbow panels, gold stem, spinning blades (node 'hat_propeller_spin')
     g = empty('hat_propeller')
-    o = sphere('prDome', 0.42, (0, -0.06, 0), (1.02, 0.8, 1.02), 24, 12)
+    o = sphere('prDome', 0.42, (0, -0.06, 0), (1.02, 0.8, 1.02), 24, 10)
     for m_ in (red, yellow, blue, green): o.data.materials.append(m_)
     for p in o.data.polygons: p.material_index = int(((math.atan2(p.center.y, p.center.x) + math.pi) / math.tau) * 6) % 4
     finish(o, None, parent=g)
@@ -212,13 +212,13 @@ def hats():
         for i in range(n): bm.faces.new((inner[i], inner[(i + 1) % n], outer[(i + 1) % n], outer[i]))
     o = mesh_from('wzBrim', brim); o.location = V(0, -0.02, 0); m = o.modifiers.new('thick', 'SOLIDIFY'); m.thickness = 0.035
     finish(o, tint, sub=1, parent=g)
-    o = cyl('wzCone', 0.31, 0.95, (0, 0.46, 0), 18, r2=0.0, caps=False)
+    o = cyl('wzCone', 0.31, 0.95, (0, 0.46, 0), 20, r2=0.0, caps=False)
     bm = bmesh.new(); bm.from_mesh(o.data)
     bmesh.ops.subdivide_edges(bm, edges=[e for e in bm.edges if abs(e.verts[0].co.z - e.verts[1].co.z) > 0.1], cuts=7)
     for v in bm.verts:
         h = (v.co.z + 0.475) / 0.95
         v.co.x *= 1 + 0.05 * math.sin(h * 14); v.co.y += h ** 2.2 * 0.38; v.co.z -= h ** 2 * 0.12
-    bm.to_mesh(o.data); bm.free(); finish(o, tint, sub=1, parent=g)
+    bm.to_mesh(o.data); bm.free(); finish(o, tint, parent=g)
     def on(h, ang, out=0.012):
         r = 0.31 * (1 - h) * (1 + 0.05 * math.sin(h * 14)) + out
         return (math.sin(ang) * r, -0.015 + h * 0.95 - h ** 2 * 0.12, math.cos(ang) * r - h ** 2.2 * 0.38)
@@ -228,9 +228,9 @@ def hats():
     for i, (h, a, r) in enumerate([(0.33, 0.45, 0.07), (0.55, -0.6, 0.05), (0.72, 0.2, 0.04)]): star(f'wzStar{i}', r, 0.02, starM, on(h, a), (math.radians(-14 - 12 * i), 0, a), g)
     # viking: riveted steel helmet, gold band, nose guard, big curved horns
     g = empty('hat_viking')
-    finish(sphere('vkDome', 0.42, (0, 0.0, 0), (1.02, 0.8, 1.02), 24, 14), steel, parent=g)
-    finish(torus('vkBand', 0.425, 0.04, (0, -0.03, 0), 36, 6), gold, parent=g)
-    finish(box('vkRidge', (0.06, 0.06, 0.8), (0, 0.29, 0)), gold, sub=1, parent=g)
+    finish(sphere('vkDome', 0.42, (0, 0.0, 0), (1.02, 0.8, 1.02), 20, 10), steel, parent=g)
+    finish(torus('vkBand', 0.425, 0.04, (0, -0.03, 0), 28, 5), gold, parent=g)
+    finish(box('vkRidge', (0.06, 0.06, 0.8), (0, 0.29, 0)), gold, parent=g, bevel=0.2)
     finish(box('vkNose', (0.07, 0.24, 0.04), (0, -0.14, 0.42)), gold, sub=1, parent=g, bevel=0.2)
     for i in range(12):
         a = i / 12 * math.tau

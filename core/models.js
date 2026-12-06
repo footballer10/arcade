@@ -27,7 +27,7 @@ export function modelMaterial(name, color) {
   if (!m) {
     m = UNLIT.test(name) ? new THREE.MeshBasicMaterial({ color })
       : name === 'cheek' ? new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.45, depthWrite: false })
-      : new THREE.MeshToonMaterial({ color, gradientMap: GRAD, flatShading: /Flat$/.test(name), ...(name.startsWith('gold') ? { emissive: 0x332200 } : {}) });
+      : new THREE.MeshToonMaterial({ color, gradientMap: GRAD, ...(name.startsWith('gold') ? { emissive: 0x332200 } : {}) });
     MAT_CACHE.set(key, m); sharedMaterials.add(m);
   }
   return m;

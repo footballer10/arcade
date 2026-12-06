@@ -12,7 +12,6 @@
 // loadAvatarModels() once (the hub does, on the home screen). Until it has loaded, or if it cannot load, the
 // code-drawn versions below are used, so build/hat/dispose always work.
 import * as THREE from 'three';
-import { loadModels, sharedMaterials } from './models.js';
 import { hex } from './palette.js';
 
 export const HATS = ['none', 'cap', 'tophat', 'crown', 'beanie', 'party', 'horns', 'halo', 'propeller', 'wizard', 'viking'];
@@ -178,16 +177,16 @@ function poseRig(u) {
 }
 
 // ---------------------------------------------------------------- Blender models
-let MODEL = null, loading = null;
+let MODEL = null, loading = null, modelMats = null;   // models.js loads on demand (keeps the page's first load small)
 /** Load the Blender models once. Resolves true when loaded (false if they could not load: code-drawn look stays). */
 export function loadAvatarModels(url = new URL('./models/avatar.glb', import.meta.url).href) {
   if (/[?&]models=off/.test(location.search)) return Promise.resolve(false);
-  return loading ||= loadModels(url, { joints: ['rig', 'body', 'neck', 'head', 'armL', 'armR', 'legL', 'legR', 'hat_propeller_spin'] }).then((lib) => {
+  return loading ||= import('./models.js').then((M) => { modelMats = M.sharedMaterials; return M.loadModels(url, { joints: ['rig', 'body', 'neck', 'head', 'armL', 'armR', 'legL', 'legR', 'hat_propeller_spin'] }).then((lib) => {
     if (!lib.has('character')) return false;
     for (const g of lib.geometries) SHARED_GEO.add(g);
     MODEL = { lib, hat: Object.fromEntries(HATS.filter((h) => lib.has('hat_' + h)).map((h) => [h, true])) };
     return true;
-  }).catch((e) => { console.warn('avatar models did not load, keeping the code-drawn look', e); return false; });
+  }); }).catch((e) => { console.warn('avatar models did not load, keeping the code-drawn look', e); return false; });
 }
 export const avatarModelsLoaded = () => !!MODEL;
 function modelHat(kind, color) {
@@ -215,7 +214,7 @@ export function disposeAvatar(obj) {
   obj.traverse((o) => {
     if (o.geometry && !SHARED_GEO.has(o.geometry)) o.geometry.dispose();
     const mats = Array.isArray(o.material) ? o.material : o.material ? [o.material] : [];
-    for (const m of mats) if (!SHARED_MAT.has(m) && !sharedMaterials.has(m)) m.dispose();
+    for (const m of mats) if (!SHARED_MAT.has(m) && !modelMats?.has(m)) m.dispose();
   });
   obj.removeFromParent();
 }

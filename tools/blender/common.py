@@ -60,7 +60,7 @@ def capsule(name, r, length, loc, scale=(1, 1, 1)):
     bpy.ops.mesh.primitive_cube_add(size=1, location=V(*loc))
     o = bpy.context.object; o.name = name
     bm = bmesh.new(); bm.from_mesh(o.data)
-    bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=2, use_grid_fill=True)
+    bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=1, use_grid_fill=True)
     for v in bm.verts: v.co.x *= r * 2; v.co.y *= r * 2; v.co.z *= length + 2 * r
     bm.to_mesh(o.data); bm.free()
     o.scale = S(*scale); return o
