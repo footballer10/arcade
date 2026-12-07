@@ -58,7 +58,8 @@ export async function start(ctx) {
     const html = rows.join('');
     if (html !== stackKey) { stackKey = html; stackEl.innerHTML = html; }
   }
-  const gfx = createView(ctx);
+  const lib = await ctx.models(new URL('./models.glb', import.meta.url).href).catch(() => null);   // Blender tiles (tools/blender/floorfall.py)
+  const gfx = createView(ctx, lib);
   const snd = createSound(ctx);
   api.input = () => [myInput.mx, myInput.mz];
   api.ground = (nx, ny) => { const p = myState(); const g = p && gfx.ground(nx, ny, p.y); return g && p ? [g.x - p.x, g.z - p.z] : null; };   // test hook

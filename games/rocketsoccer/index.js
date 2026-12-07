@@ -85,7 +85,8 @@ export async function start(ctx) {
 
   // ---------------------------------------------------------------- view
   const style = document.createElement('style'); style.textContent = CSS; ctx.container.appendChild(style);
-  const view = createView(ctx, A, roster);
+  const lib = await ctx.models(new URL('./models.glb', import.meta.url).href).catch(() => null);   // Blender car + pads (tools/blender/rocketsoccer.py)
+  const view = createView(ctx, A, roster, lib);
   const { scene, camera } = view;
   const fx = new Particles(scene, ctx.quality().effects ? 1800 : 700);
   const rings = new Rings(scene);

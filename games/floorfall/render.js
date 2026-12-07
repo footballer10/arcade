@@ -12,11 +12,12 @@ import { C, LAYER_COLORS, layerOf, tileAt, solid } from './world.js';
 const ray = new THREE.Raycaster(), MV = new THREE.Vector2(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), HIT = new THREE.Vector3();
 const TMP = new THREE.Object3D(), COL = new THREE.Color(), WHITE = new THREE.Color(0xffffff), INK = 0x1d1633;
 // shared (module-level, never disposed): tile geometries
-const tileGeo = new THREE.CylinderGeometry(0.9, 0.9, 0.44, 6); tileGeo.rotateY(Math.PI / 6); tileGeo.translate(0, -0.22, 0);
-const capGeo = new THREE.CylinderGeometry(0.62, 0.78, 0.06, 6); capGeo.rotateY(Math.PI / 6); capGeo.translate(0, 0.03, 0);
+const TILE0 = new THREE.CylinderGeometry(0.9, 0.9, 0.44, 6); TILE0.rotateY(Math.PI / 6); TILE0.translate(0, -0.22, 0);
+const CAP0 = new THREE.CylinderGeometry(0.62, 0.78, 0.06, 6); CAP0.rotateY(Math.PI / 6); CAP0.translate(0, 0.03, 0);
+let tileGeo = TILE0, capGeo = CAP0;   // replaced by the Blender shapes when they load
 const lineGeo = new THREE.CylinderGeometry(0.97, 0.97, 0.52, 6); lineGeo.rotateY(Math.PI / 6); lineGeo.translate(0, -0.24, 0);
 const crackGeo = new THREE.CircleGeometry(0.86, 6); crackGeo.rotateX(-Math.PI / 2); crackGeo.rotateY(Math.PI / 6); crackGeo.translate(0, 0.075, 0);
-const KEEP = new Set([tileGeo, capGeo, lineGeo, crackGeo]);
+const KEEP = new Set([TILE0, CAP0, lineGeo, crackGeo]);
 // jagged white crack lines radiating from the middle (tinted per tile with the cracker's color)
 function crackTexture() {
   const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
@@ -57,7 +58,8 @@ function glowTexture(stops) {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 
-export function createView(ctx) {
+export function createView(ctx, lib = null) {
+  tileGeo = lib?.geometry('tile') || TILE0; capGeo = lib?.geometry('cap') || CAP0;
   const renderer = ctx.three.createRenderer();
   
   const scene = new THREE.Scene();

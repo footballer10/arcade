@@ -235,7 +235,7 @@ for (const m of [INK, DARK, CHROME, GLASS, HEAD, TAIL, SHADOW_MAT]) SHARED.add(m
 function outlined(geo, mat, s = 1.07) { const g = new THREE.Group(); const m = new THREE.Mesh(geo, mat); m.castShadow = true; const o = new THREE.Mesh(geo, INK); o.scale.setScalar(s); g.add(m, o); g.userData.mesh = m; return g; }
 const put = (parent, obj, x, y, z) => { obj.position.set(x, y, z); parent.add(obj); return obj; };
 
-export function buildCar(ctx, r) {
+export function buildCar(ctx, r, lib = null) {
   const team = TEAM[r.team];
   const own = [];
   const bodyM = toon(team.hex, { emissive: new THREE.Color(team.hex).multiplyScalar(0.12) });
@@ -245,14 +245,19 @@ export function buildCar(ctx, r) {
   own.push(bodyM, accentM, flameM, glowM);
   const root = new THREE.Group();
   const rig = new THREE.Group(); root.add(rig);
+  const driver = ctx.avatar.build(r); driver.scale.setScalar(0.6); driver.position.set(0, -0.68, -0.2); rig.add(driver);
+  driver.userData.setPose?.({ run: 0, t: 0 });
+  if (lib) {   // the Blender car (tools/blender/rocketsoccer.py): body in the team colour, accents in the player's colour
+    const colors = { body: team.hex, accent: r.colorHex };
+    rig.add(lib.get('car', colors));
+    put(rig, new THREE.Mesh(CAR_GEO.glass, GLASS), 0, 0.33, -0.25);
+  } else {
   // body
   rig.add(outlined(CAR_GEO.hull, bodyM, 1.05));
   // racing stripe in the player's colour along the hood and the rear deck
   const hs = put(rig, new THREE.Mesh(CAR_GEO.stripe, accentM), 0, 0.29, 1.05); hs.scale.set(1.5, 1, 1.25); hs.rotation.x = 0.09;
   const ds = put(rig, new THREE.Mesh(CAR_GEO.stripe, accentM), 0, 0.46, -1.18); ds.scale.set(1.5, 1, 0.62); ds.rotation.x = -0.12;
   // cockpit: the player's own avatar behind a wrap-around windscreen, roll hoop in their colour
-  const driver = ctx.avatar.build(r); driver.scale.setScalar(0.6); driver.position.set(0, -0.68, -0.2); rig.add(driver);
-  driver.userData.setPose?.({ run: 0, t: 0 });
   put(rig, new THREE.Mesh(CAR_GEO.glass, GLASS), 0, 0.33, -0.25).scale.set(1, 1, 1);
   const hoop = outlined(CAR_GEO.hoop, accentM, 1.12); hoop.position.set(0, 0.22, -0.72); rig.add(hoop);
   // wing
@@ -262,13 +267,17 @@ export function buildCar(ctx, r) {
   // lights + exhausts
   for (const sx of [-0.62, 0.62]) { put(rig, new THREE.Mesh(CAR_GEO.lamp, HEAD), sx, -0.12, 1.72); put(rig, new THREE.Mesh(CAR_GEO.tail, TAIL), sx * 1.05, 0.12, -1.78); }
   for (const sx of [-0.35, 0.35]) put(rig, new THREE.Mesh(CAR_GEO.pipe, DARK), sx, -0.22, -1.72);
+  }
   // wheels: fat tyres, party-colour rims with chrome spokes
   const wheels = [];
   for (const [x, z] of [[-1.03, 1.0], [1.03, 1.0], [-1.03, -1.02], [1.03, -1.02]]) {
     const w = new THREE.Group(); w.position.set(x, -0.42, z);
     const spin = new THREE.Group(); w.add(spin);
-    spin.add(outlined(CAR_GEO.tire, DARK, 1.07), new THREE.Mesh(CAR_GEO.rim, accentM), new THREE.Mesh(CAR_GEO.hub, CHROME));
-    for (let k = 0; k < 3; k++) { const s = new THREE.Mesh(CAR_GEO.spoke, CHROME); s.rotation.x = (k * Math.PI) / 3; spin.add(s); }
+    if (lib) spin.add(lib.get('wheel', { accent: r.colorHex }));
+    else {
+      spin.add(outlined(CAR_GEO.tire, DARK, 1.07), new THREE.Mesh(CAR_GEO.rim, accentM), new THREE.Mesh(CAR_GEO.hub, CHROME));
+      for (let k = 0; k < 3; k++) { const s = new THREE.Mesh(CAR_GEO.spoke, CHROME); s.rotation.x = (k * Math.PI) / 3; spin.add(s); }
+    }
     rig.add(w); wheels.push(w);
   }
   const flames = [];
@@ -413,7 +422,7 @@ function buildStadium(scene, A, mood, Q, own) {
 }
 
 // ------------------------------------------------------------------ world
-export function createView(ctx, A, roster) {
+export function createView(ctx, A, roster, lib = null) {
   const mood = MOODS[A.mood] || MOODS.sunset;
   const renderer = ctx.three.createRenderer();
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -466,10 +475,10 @@ export function createView(ctx, A, roster) {
   own.push(padBase, ringOn, ringOff, orbOn, haloMat);
   const pads = A.pads.map((pd) => {
     const g = new THREE.Group(); g.position.set(pd.x, 0.02, pd.z);
-    const base = new THREE.Mesh(pd.big ? padGeoB : padGeoS, padBase); base.receiveShadow = true; g.add(base);
+    const base = lib ? lib.get(pd.big ? 'padB' : 'padS') : new THREE.Mesh(pd.big ? padGeoB : padGeoS, padBase); base.receiveShadow = true; g.add(base);
     const ring = new THREE.Mesh(pd.big ? ringGeoB : ringGeoS, ringOn); ring.position.y = 0.1; g.add(ring);
     const orb = new THREE.Group(); orb.position.y = pd.big ? 1.7 : 0.6; g.add(orb);
-    orb.add(new THREE.Mesh(pd.big ? orbGeo : orbGeoS, orbOn));
+    orb.add(new THREE.Mesh((pd.big ? lib?.geometry('boostB') : lib?.geometry('boostS')) || (pd.big ? orbGeo : orbGeoS), orbOn));
     const halo = new THREE.Sprite(haloMat); halo.scale.setScalar(pd.big ? 4.2 : 1.6); orb.add(halo);
     scene.add(g); return { g, orb, ring, big: pd.big, on: true };
   });
@@ -478,7 +487,7 @@ export function createView(ctx, A, roster) {
   const ball = buildBall(); own.push(ball.geo, ball.mat); scene.add(ball.root);
   const ballShadow = new THREE.Mesh(CAR_GEO.shadow, SHADOW_MAT); ballShadow.scale.setScalar(C.BALL_R * 0.95); scene.add(ballShadow);
   // cars
-  const cars = roster.map((r) => { const v = buildCar(ctx, r); scene.add(v.root, v.shadow); return v; });
+  const cars = roster.map((r) => { const v = buildCar(ctx, r, lib); scene.add(v.root, v.shadow); return v; });
   const stadium = buildStadium(scene, A, mood, ctx.quality(), own);
   // one coloured light for goal explosions (always in the scene so shaders never recompile)
   const boomLight = new THREE.PointLight(0xffffff, 0, 90, 1.6); boomLight.position.set(0, 8, 0); scene.add(boomLight);
