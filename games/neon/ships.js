@@ -38,8 +38,8 @@ function hullGeometry() {
 }
 
 export class ShipKit {
-  constructor(ctx, scene) {
-    this.ctx = ctx; this.scene = scene;
+  constructor(ctx, scene, lib = null) {
+    this.ctx = ctx; this.scene = scene; this.lib = lib;   // lib: Blender ship (tools/blender/neon.py)
     this.hull = hullGeometry();
     this.pod = new THREE.CylinderGeometry(0.32, 0.38, 1.9, 10); this.pod.rotateX(Math.PI / 2);
     this.fin = new THREE.BoxGeometry(0.08, 0.6, 0.8);
@@ -62,16 +62,24 @@ export class ShipKit {
     const stripeMat = new THREE.MeshBasicMaterial({ color: col.clone().lerp(new THREE.Color(0xffffff), 0.3) });
     const flameMat = new THREE.MeshBasicMaterial({ color: col.clone().lerp(new THREE.Color(0xffffff), 0.4), transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false });
     const glowMat = new THREE.MeshBasicMaterial({ map: this.glow, color: col.clone().multiplyScalar(0.8), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.7 });
+    const lineMat = new THREE.LineBasicMaterial({ color: col.clone().lerp(new THREE.Color(0xffffff), 0.45).multiplyScalar(1.3) });
+    const pods = [];
+    if (this.lib) {
+      // Blender ship: its 'hull' / 'stripe' parts use this ship's own materials (party colour, ghost fade)
+      const m = this.lib.get('ship');
+      m.traverse((o) => { if (o.isMesh && o.userData.mats) o.material = o.material.map((x, i) => (o.userData.mats[i] === 'hull' ? hullMat : o.userData.mats[i] === 'stripe' ? stripeMat : x)); });
+      body.add(m);
+      for (const sx of [-1, 1]) { const fl = new THREE.Mesh(this.flame, flameMat); fl.position.set(sx * 1.05, 0.08, 2.05); body.add(fl); pods.push(fl); }
+    } else {
     const hull = new THREE.Mesh(this.hull, hullMat); hull.castShadow = true; body.add(hull);
     const out = new THREE.Mesh(this.hull, this.ink); out.scale.setScalar(1.07); body.add(out);
-    const lineMat = new THREE.LineBasicMaterial({ color: col.clone().lerp(new THREE.Color(0xffffff), 0.45).multiplyScalar(1.3) });
     const lines = new THREE.LineSegments(this.edges, lineMat); lines.scale.setScalar(1.01); body.add(lines);
-    const pods = [];
     for (const sx of [-1, 1]) {
       const p = new THREE.Mesh(this.pod, this.dark); p.position.set(sx * 1.05, 0.08, 1.0); p.castShadow = true; body.add(p);
       const ring = new THREE.Mesh(this.pod, stripeMat); ring.scale.set(1.08, 1.08, 0.12); ring.position.set(sx * 1.05, 0.08, 1.9); body.add(ring);
       const fl = new THREE.Mesh(this.flame, flameMat); fl.position.set(sx * 1.05, 0.08, 1.95); body.add(fl); pods.push(fl);
       const fin = new THREE.Mesh(this.fin, stripeMat); fin.position.set(sx * 0.7, 0.62, 1.35); fin.rotation.z = sx * 0.3; body.add(fin);
+    }
     }
     // pilot: the player's own avatar, small, in the cockpit, under a glass canopy
     const pilot = this.ctx.avatar.build(player); pilot.scale.setScalar(0.48); pilot.position.set(0, 0.05, -0.2);

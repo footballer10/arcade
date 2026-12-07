@@ -75,7 +75,8 @@ export async function start(ctx) {
 
   const world = createWorld(ctx, track, TRACKS[trackId].sky, ctx.rng(0xc17));
   const { scene, camera } = world;
-  const kit = new ShipKit(ctx, scene);
+  const lib = await ctx.models(new URL('./models.glb', import.meta.url).href).catch(() => null);   // Blender ship (tools/blender/neon.py)
+  const kit = new ShipKit(ctx, scene, lib);
   const sparks = new Sparks(scene, ctx.quality().pixelRatio > 1 ? 900 : 400);
   const sfx = new NeonAudio(ctx);
   const views = P.map((p) => {
