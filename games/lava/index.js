@@ -51,7 +51,8 @@ export async function start(ctx) {
   const dots = new Map();
   for (const p of ctx.players) { const d = ui.el('div', 'dot' + (p.id === ctx.myId ? ' me' : '')); d.style.background = p.colorCss; meter.appendChild(d); dots.set(p.id, d); }
 
-  const gfx = createView(ctx);
+  const lib = await ctx.models(new URL('./models.glb', import.meta.url).href).catch(() => null);   // Blender shapes (tools/blender/lava.py)
+  const gfx = createView(ctx, lib);
   const sfx = createSound(ctx.audio);
   ctx.on('resize', gfx.resize);
   ctx.on('settings', (k) => { if (k === 'quality') gfx.applyQ(); });

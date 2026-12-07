@@ -152,8 +152,11 @@ function stageBuild(mode) {
     stage.labels = list.map((p) => { const e = el('div', 'name' + (p.nameFx ? ' nfx-' + p.nameFx : '')); e.textContent = p.name; row.appendChild(e); return e; });
   } else stage.labels = [];
 }
+const STAGE_TEST_FPS = +params.get('testfps') || 0;   // automated tests only (software WebGL shared by every page)
 function stageLoop(now) {
   requestAnimationFrame(stageLoop);
+  if (STAGE_TEST_FPS && now - (stage.lastT || 0) < 1000 / STAGE_TEST_FPS) return;
+  stage.lastT = now;
   if (stage.lost || stage.renderer.getContext().isContextLost()) stageReset();
   const t = stageTarget();
   if (!t) return;

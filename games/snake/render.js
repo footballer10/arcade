@@ -46,7 +46,7 @@ void main(){
   gl_FragColor = vec4(col, 1.);
 }`;
 
-export function createView(ctx, cfg) {
+export function createView(ctx, cfg, lib = null) {
   const q = ctx.quality();
   const renderer = ctx.three.createRenderer();
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
@@ -72,11 +72,12 @@ export function createView(ctx, cfg) {
   const rockInk = new THREE.MeshBasicMaterial({ color: INK, side: THREE.BackSide });
   const rockGlowMat = new THREE.MeshBasicMaterial({ color: 0xff3dd0, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.7 });
   const rockQuad = new THREE.PlaneGeometry(1, 1);
-  for (const r of cfg.rocks || []) {
+  (cfg.rocks || []).forEach((r, i) => {
+    if (lib) { const m = lib.get('rock' + (i % 3)); m.position.set(r.x, 0, r.y); m.scale.setScalar(r.r * 0.8); m.rotation.y = r.seed * 7; scene.add(m); return; }
     const m = new THREE.Mesh(rockGeo, rockMat); m.position.set(r.x, r.r * 0.35, r.y); m.scale.set(r.r * 1.05, r.r * 0.75, r.r * 1.05);
     m.rotation.set(r.seed * 3, r.seed * 7, r.seed * 5); scene.add(m);
     const o = new THREE.Mesh(rockGeo, rockInk); o.scale.setScalar(1.08); m.add(o);
-  }
+  });
 
   // ---- Golden Bloom beacon: a pillar of light + pulsing floor ring
     const beacon = new THREE.Group(); beacon.visible = false; scene.add(beacon);
@@ -121,7 +122,7 @@ export function createView(ctx, cfg) {
   // ---- orbs
   const orbGeo = new THREE.IcosahedronGeometry(1, 1);
   const orbMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-  const orbs = new THREE.InstancedMesh(orbGeo, orbMat, MAX_ORBS); orbs.setColorAt(0, WHITE); orbs.frustumCulled = false; scene.add(orbs);
+  const orbs = lib?.instanced('orb', MAX_ORBS) || new THREE.InstancedMesh(orbGeo, orbMat, MAX_ORBS); orbs.setColorAt(0, WHITE); orbs.frustumCulled = false; scene.add(orbs);
   const orbGlowMat = new THREE.MeshBasicMaterial({ map: glowTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.7 });
   const orbGlow = new THREE.InstancedMesh(quad, orbGlowMat, MAX_ORBS); orbGlow.setColorAt(0, WHITE); orbGlow.frustumCulled = false; orbGlow.renderOrder = -1; scene.add(orbGlow);
 

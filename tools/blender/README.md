@@ -11,8 +11,8 @@ mkdir -p /tmp/gt && (cd /tmp/gt && npm init -y >/dev/null && npm i -q @gltf-tran
 ```
 ## Build
 ```bash
-/tmp/bl/bin/python tools/blender/<name>.py                                   # writes tools/blender/out/<name>.glb
-/tmp/gt/node_modules/.bin/gltf-transform meshopt tools/blender/out/<name>.glb games/<id>/models.glb   # ~3x smaller
+tools/blender/build.sh <id>                  # runs <id>.py, compresses into games/<id>/models.glb
+cd tests && node model-preview.mjs games/<id>/models.glb /tmp/p.png      # picture of every model in the file
 ```
 ## Rules
 - Write coordinates in three.js terms with the helpers in `common.py` (`V`, `sphere`, `box`, `tube`, `star`, …): y up, front = +z.
@@ -22,4 +22,5 @@ mkdir -p /tmp/gt && (cd /tmp/gt && npm init -y >/dev/null && npm i -q @gltf-tran
 - Keep it light: a prop ≲ 3k triangles, use `sub=1` subdivision at most; check size after compressing.
 - In the game: `const lib = await ctx.models(new URL('./models.glb', import.meta.url).href).catch(() => null)`, then
   `lib.get('coin')` per object (copies share geometry; freed automatically when the game stops). Keep a simple
-  code-drawn fallback for when `lib` is null.
+  code-drawn fallback for when `lib` is null. Also `lib.instanced('orb', n)` (many copies, one draw) and
+  `lib.geometry('hex')` (just the shape, for a game that keeps its own materials/shaders).

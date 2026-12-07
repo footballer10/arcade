@@ -55,7 +55,8 @@ export async function start(ctx) {
   const doFlash = (color = '#fff', o = 0.55) => { flash.style.transition = 'none'; flash.style.background = color; flash.style.opacity = o; void flash.offsetWidth; flash.style.transition = ''; flash.style.opacity = 0; };
   const t0 = performance.now();
 
-  const gfx = createView(ctx, cfg);
+  const lib = await ctx.models(new URL('./models.glb', import.meta.url).href).catch(() => null);   // Blender props (tools/blender/snake.py)
+  const gfx = createView(ctx, cfg, lib);
   ctx.on('resize', gfx.resize);
   ctx.on('settings', (k) => { if (k === 'quality') gfx.setQuality(); });
   const sfx = createSound(ctx.audio);

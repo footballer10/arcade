@@ -63,7 +63,7 @@ function gradTex(stops) {
   const d = new Uint8Array(stops); const t = new THREE.DataTexture(d, stops.length, 1, THREE.RedFormat); t.needsUpdate = true; return t;
 }
 
-export function createView(ctx) {
+export function createView(ctx, lib = null) {
   const renderer = ctx.three.createRenderer();
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
   const scene = new THREE.Scene();
@@ -109,6 +109,7 @@ export function createView(ctx) {
   // ---- shared platform geometry / materials
   const G = { hex: new THREE.CylinderGeometry(1, 1, 1, 6), cap: new THREE.CylinderGeometry(1, 1, 0.12, 6), slab: new THREE.CylinderGeometry(1, 0.85, 1, 8), disc: new THREE.CylinderGeometry(1, 1, 1, 12), puff: new THREE.IcosahedronGeometry(1, 1) };
   G.hex.translate(0, -0.5, 0); G.slab.translate(0, -0.5, 0); G.disc.translate(0, -0.5, 0); G.cap.translate(0, -0.06, 0);
+  for (const k of ['hex', 'cap', 'slab', 'puff']) { const g = lib?.geometry(k); if (g) { G[k].dispose(); G[k] = g; } }   // Blender shapes, same size
   const M = {
     basalt: toon(0x3d3a4e), outline: new THREE.MeshBasicMaterial({ color: INK, side: THREE.BackSide }),
     mover: toon(0xd9a24f, { emissive: 0x2a1200 }), moverRim: toon(0xffd23f, { emissive: 0x3a2400 }), chain: new THREE.MeshBasicMaterial({ color: 0x2a1a22 }),
@@ -214,7 +215,7 @@ export function createView(ctx) {
   }
 
   // ---- lava bombs (thrown by eliminated players) + the ghost aim cursor
-  const bombGeo = new THREE.SphereGeometry(0.45, 14, 10), teleGeo = new THREE.RingGeometry(0.85, 1, 40), beamGeo = new THREE.CylinderGeometry(0.06, 0.06, 1, 6, 1, true);
+  const bombGeo = lib?.geometry('bomb') || new THREE.SphereGeometry(0.45, 14, 10), teleGeo = new THREE.RingGeometry(0.85, 1, 40), beamGeo = new THREE.CylinderGeometry(0.06, 0.06, 1, 6, 1, true);
   beamGeo.translate(0, 0.5, 0);
   const bombMat = new THREE.MeshBasicMaterial({ color: 0xffb347 });
   const bombs = new Map();
@@ -236,7 +237,7 @@ export function createView(ctx) {
   const ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), ndc = new THREE.Vector2();
 
   // ---- falling basalt chunks (pooled)
-  const chunkGeo = new THREE.CylinderGeometry(0.28, 0.28, 0.4, 6);
+  const chunkGeo = lib?.geometry('chunk') || new THREE.CylinderGeometry(0.28, 0.28, 0.4, 6);
   const chunks = [];
   for (let i = 0; i < 36; i++) { const m = new THREE.Mesh(chunkGeo, M.basalt); m.visible = false; scene.add(m); chunks.push({ m, v: new THREE.Vector3(), w: new THREE.Vector3(), life: 0 }); }
   let chunkI = 0;

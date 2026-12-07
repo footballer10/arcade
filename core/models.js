@@ -2,6 +2,7 @@
 //   const lib = await loadModels(url, { joints: ['armL', ...] })
 //   const coin = lib.get('coin')                    // a fresh copy of the top-level Blender object named 'coin'
 //   const hat = lib.get('hat_cap', { tint: 0xff0000 })  // recolor parts by material name
+//   const many = lib.instanced('coin', 200)          // InstancedMesh with outline
 //   lib.dispose()                                   // frees the geometry (copies share it)
 // Each top-level object (and each joint: a name in `joints`, or any name starting with 'j_') becomes ONE merged mesh with
 // a material group per part color, plus one outline mesh, so a model costs a few draw calls however detailed it is.
@@ -91,6 +92,21 @@ export function loadModels(url, { joints = [] } = {}) {
           const o = src.clone();
           o.traverse((m) => { if (m.isMesh && m.userData.mats) m.material = m.userData.mats.map((n) => modelMaterial(n, colors[n] ?? base[n] ?? 0xffffff)); });
           return o;
+        },
+        /** Just the shape (merged, one piece) of a model with no joints, for a game that keeps its own materials/shaders. */
+        geometry(name) { return models[name]?.children.find((c) => c.isMesh && !c.userData.outline)?.geometry || null; },
+        /** Many copies in one draw: an InstancedMesh (+ its outline, which follows it) for a model with no joints.
+         *  Use setMatrixAt / instanceMatrix.needsUpdate / count as usual; setColorAt tints every part. */
+        instanced(name, count, colors = {}) {
+          const src = models[name]; if (!src) return null;
+          const body = src.children.find((c) => c.isMesh && !c.userData.outline), line = src.children.find((c) => c.userData?.outline);
+          const im = new THREE.InstancedMesh(body.geometry, body.userData.mats.map((n) => modelMaterial(n, colors[n] ?? base[n] ?? 0xffffff)), count);
+          im.frustumCulled = false; im.castShadow = true;
+          if (line) {
+            const ol = new THREE.InstancedMesh(line.geometry, OUTLINE, count); ol.instanceMatrix = im.instanceMatrix; ol.frustumCulled = false;
+            ol.userData.outline = true; ol.onBeforeRender = () => { ol.count = im.count; }; im.add(ol);
+          }
+          return im;
         },
         dispose() { for (const g of geos) g.dispose(); geos.clear(); },
       });
