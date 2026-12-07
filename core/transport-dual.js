@@ -9,6 +9,7 @@ import { RelayTransport, BROKERS } from './transport-relay.js';
 const params = new URLSearchParams(location.search);
 const FORCE_RELAY = params.has('forcerelay');          // test-only: skip the direct link to exercise the relay
 const RELAY_ONLY = FORCE_RELAY && params.get('forcerelay') !== 'join';   // ?forcerelay=join: relay at first, upgrade allowed
+const nlog = (...a) => { if (/[?&]netlog=1/.test(location.search)) console.info('[net]', Math.round(performance.now()), ...a); };
 const BLOCK_DIRECT = params.has('blockdirect');        // test-only: the direct link never connects (like a network that blocks it)
 const blocked = (ms) => new Promise((_, rej) => setTimeout(() => rej(Object.assign(new Error('timeout'), { type: 'timeout', ice: 'blocked (test)' })), ms));
 const NO_RELAY = params.get('relay') === 'off';         // test-only: direct link only
@@ -28,7 +29,7 @@ export class DualTransport {
   }
   roomAddr(code) { return 'room:' + code; }
   async open() {
-    const [p, r] = await Promise.allSettled([this.peer.open(), this.relay ? this.relay.open() : Promise.reject(new Error('relay off'))]);
+    const [p, r] = await Promise.allSettled([this.peer.open().finally(() => nlog('peer server open')), this.relay ? this.relay.open().finally(() => nlog('relay open')) : Promise.reject(new Error('relay off'))]);
     this.peerOk = p.status === 'fulfilled'; this.relayOk = r.status === 'fulfilled';
     if (!this.peerOk && !this.relayOk) throw p.reason || r.reason;
     this.peer.onconnection = (c) => { c.via = 'direct'; this.onconnection?.(c); };
@@ -84,17 +85,17 @@ export class DualTransport {
         reject(err);
       };
       if (useDirect) (BLOCK_DIRECT ? blocked(timeout) : this.peer.connect(peerTarget, timeout)).then((c) => {
-        c.via = 'direct';
+        c.via = 'direct'; nlog('direct link up');
         if (done) { c.close(); return; }
         if (relayConn) { relayConn.close(); relayConn = null; }
         win(c);
-      }, (e) => { directErr = e; if (relayConn && !done) { relayConn.directErr = describe(); win(relayConn); } else failed(); });
+      }, (e) => { nlog('direct link failed', e.type || e.message); directErr = e; if (relayConn && !done) { relayConn.directErr = describe(); win(relayConn); } else failed(); });
       if (useRelay) this.relay.connect(relayTarget, timeout).then((c) => {
-        if (done) { c.close(); return; }
+        nlog('relay link up'); if (done) { c.close(); return; }
         relayConn = c; c.directErr = describe();
         if (!useDirect || directErr) { win(c); return; }
         wait = setTimeout(() => { if (!done && relayConn) { relayConn.directErr = describe(); win(relayConn); } }, 2500);   // give direct a moment
-      }, (e) => { relayErr = e; failed(); });
+      }, (e) => { nlog('relay link failed', e.type || e.message); relayErr = e; failed(); });
     });
   }
   // Direct (WebRTC) only: used to move a player off the relay once a direct link works.

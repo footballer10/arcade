@@ -152,7 +152,7 @@ function stageBuild(mode) {
     stage.labels = list.map((p) => { const e = el('div', 'name' + (p.nameFx ? ' nfx-' + p.nameFx : '')); e.textContent = p.name; row.appendChild(e); return e; });
   } else stage.labels = [];
 }
-const STAGE_TEST_FPS = +params.get('testfps') || 0;   // automated tests only (software WebGL shared by every page)
+const STAGE_TEST_FPS = Math.min(2, +params.get('testfps') || 0);   // automated tests only (software WebGL shared by every page): lobby stage ≤ 2 fps
 function stageLoop(now) {
   requestAnimationFrame(stageLoop);
   if (STAGE_TEST_FPS && now - (stage.lastT || 0) < 1000 / STAGE_TEST_FPS) return;

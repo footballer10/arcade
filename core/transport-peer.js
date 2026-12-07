@@ -38,7 +38,8 @@ let iceReady = null;
 export function loadIceServers() {
   if (iceReady) return iceReady;
   if (TURN.servers?.length) { ICE_SERVERS = [STUN, ...TURN.servers]; }     // fixed logins from turn-config.js
-  if (!TURN.app || !TURN.apiKey) return (iceReady = Promise.resolve(ICE_SERVERS));
+  // (no fetch with ?peer=: the self-hosted test server uses no ICE servers)
+  if (!TURN.app || !TURN.apiKey || new URLSearchParams(location.search).has('peer')) return (iceReady = Promise.resolve(ICE_SERVERS));
   const url = `https://${TURN.app}.metered.live/api/v1/turn/credentials?apiKey=${encodeURIComponent(TURN.apiKey)}`;
   iceReady = Promise.race([
     fetch(url).then((r) => (r.ok ? r.json() : Promise.reject(new Error('TURN ' + r.status)))),

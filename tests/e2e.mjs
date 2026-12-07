@@ -7,7 +7,7 @@ import { play } from './drivers.mjs';
 // host choices on the pre-round screen (keep test rounds short)
 const SETUP = { golf: (A) => A.click('[data-opt="holes"][data-v="1"]'), arena: (A) => A.click('[data-opt="wins"][data-v="2"]') };
 const games = process.argv.slice(2).length ? process.argv.slice(2) : ['coingrab'];
-const BASE = 'http://127.0.0.1:8080/index.html?dev=1&peer=127.0.0.1:9000' + RELAY + (process.env.EXTRA || '') + '&testfps=' + (process.env.TESTFPS || 6) + (process.env.NETLOG ? '&netlog=1' : '');
+const BASE = 'http://127.0.0.1:8080/index.html?dev=1&peer=127.0.0.1:9000' + RELAY + (process.env.EXTRA || '') + '&testfps=' + (process.env.TESTFPS || 6) + '&netlog=1';
 const srv = await startStatic(8080); await startPeer(9000); await startRelay(9002);
 const { browser, context } = await launch();
 const pages = [];
@@ -57,8 +57,10 @@ try {
     if (gi === 0) {
       // refresh one client: it must rejoin the same seat automatically
       const before = await C.evaluate(() => window.__hub.pid);
-      await C.reload();
-      await waitFor(C, () => window.__hub.screen === 'lobby', null, 25000, 'rejoin after refresh');
+      // (normally ~2 s; on failure C's connection log is printed)
+      const t0 = Date.now(); C.netlog.length = 0; await C.reload();
+      try { await waitFor(C, () => window.__hub.screen === 'lobby', null, 25000, 'rejoin after refresh'); } catch (e) { console.log(C.netlog.join('\n')); throw e; }
+      console.log(`  (rejoin took ${Date.now() - t0} ms)`); if (process.env.DBG) console.log(C.netlog.join('\n'));
       check((await C.evaluate(() => window.__hub.pid)) === before && (await state(A)).players.filter((p) => !p.isBot).length === 3, 'refreshed client rejoined with the same identity');
     }
   }

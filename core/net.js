@@ -179,11 +179,12 @@ export class PartyNet extends Emitter {
   // ---------------- client ----------------
   // onStage(stage): 'server' (reaching the signalling server) → 'party' (asking the room code's host to connect).
   async join(code, hello, onStage = () => {}) {
-    onStage('server');
-    await this._ensureOpen();
+    onStage('server'); nlog('join: opening');
+    await this._ensureOpen(); nlog('join: open', this.t.addr);
     this.code = code; this.helloInfo = hello;
     onStage('party');
     const ok = await this._tryJoin(this.t.roomAddr(code), 20000);   // relayed (TURN) connections can take a while
+    nlog('join:', ok === true ? 'welcome' : ok.type || ok.message);
     if (ok !== true) throw ok;
   }
   // Resolves true on welcome, or an Error (with .reason / .type / .redirect) otherwise.

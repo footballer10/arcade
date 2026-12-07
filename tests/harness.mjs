@@ -81,7 +81,8 @@ export async function launch({ headless = true, realChrome = false } = {}) {
 export async function openPage(ctx, url, name) {
   const page = await ctx.newPage();
   page.errors = [];
-  page.on('console', (m) => { if (m.type() === 'info' && m.text().startsWith('[net]')) console.log('    ' + name + ' ' + m.text()); if (m.type() === 'error') page.errors.push(`[${name}] console: ${m.text()}`); });
+  page.netlog = [];
+  page.on('console', (m) => { if (m.type() === 'info' && m.text().startsWith('[net]')) { page.netlog.push(m.text()); if (process.env.NETLOG) console.log('    ' + name + ' ' + m.text()); } if (m.type() === 'error') page.errors.push(`[${name}] console: ${m.text()}`); });
   page.on('pageerror', (e) => page.errors.push(`[${name}] pageerror: ${e.message}`));
   page.label = name;
   await page.goto(url);
