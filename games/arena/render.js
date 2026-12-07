@@ -39,6 +39,11 @@ const GRAD = new THREE.DataTexture(new Uint8Array([95, 175, 255]), 3, 1, THREE.R
 GRAD.minFilter = GRAD.magFilter = THREE.NearestFilter; GRAD.needsUpdate = true;
 const toon = (color, extra = {}) => new THREE.MeshToonMaterial({ color, gradientMap: GRAD, ...extra });
 const OUTLINE = new THREE.MeshBasicMaterial({ color: 0x1d1633, side: THREE.BackSide });
+// Blender props (games/arena/models.glb): a clone of the named shape scaled to size, or the code shape when absent
+let LIB = null;
+export function setArenaModels(lib) { LIB = lib; }
+const G = (k, sx, sy, sz, make) => { const g = LIB?.geometry(k); return g ? g.clone().scale(sx, sy ?? sx, sz ?? sx) : make(); };
+
 function outline(mesh, s = 1.08) {
   const o = new THREE.Mesh(mesh.geometry, OUTLINE);
   o.scale.setScalar(s);
@@ -178,9 +183,9 @@ export class Renderer {
     this.wellMeshes = [];
     this.fxList = [];
     this.boltGeo = new THREE.SphereGeometry(0.26, 12, 10);
-    this.bombGeo = new THREE.SphereGeometry(0.34, 14, 12);
-    this.puGeo = new THREE.OctahedronGeometry(0.5);
-    this.cubeGeo = new THREE.BoxGeometry(0.62, 0.62, 0.62);
+    this.bombGeo = G('bomb', 1, 1, 1, () => new THREE.SphereGeometry(0.34, 14, 12));
+    this.puGeo = G('pu', 1, 1, 1, () => new THREE.OctahedronGeometry(0.5));
+    this.cubeGeo = G('cube', 1, 1, 1, () => new THREE.BoxGeometry(0.62, 0.62, 0.62));
     this.raycaster = new THREE.Raycaster();
     this.groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
     this.resize();
@@ -201,9 +206,9 @@ export class Renderer {
     OBSTACLES.forEach((o, i) => {
       const g = new THREE.Group(); g.position.set(o.x, 0, o.z); this.mapGroup.add(g);
       if (o.bumper) {
-        const base = outline(new THREE.Mesh(new THREE.CylinderGeometry(o.r, o.r * 1.1, 0.5, 28), toon(0xff5fa2)), 1.06);
+        const base = outline(new THREE.Mesh(G('bumperBase', o.r, 1, o.r, () => new THREE.CylinderGeometry(o.r, o.r * 1.1, 0.5, 28)), toon(0xff5fa2)), 1.06);
         base.position.y = 0.25; base.castShadow = true; g.add(base);
-        const dome = outline(new THREE.Mesh(new THREE.SphereGeometry(o.r * 0.95, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), toon(0xffa6cf)), 1.06);
+        const dome = outline(new THREE.Mesh(G('bumperDome', o.r * 0.95, o.r * 0.95, o.r * 0.95, () => new THREE.SphereGeometry(o.r * 0.95, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2)), toon(0xffa6cf)), 1.06);
         dome.position.y = 0.5; dome.scale.y = 0.45; g.add(dome);
         o._dome = dome;
         return;
@@ -219,8 +224,9 @@ export class Renderer {
       const big = o.r >= 1.35;
       if (MAP.theme === 'desert' && i % 2 === 1) {
         // cactus
-        const trunk = outline(new THREE.Mesh(new THREE.CapsuleGeometry(o.r * 0.55, 1.6, 6, 14), toon(0x46b358)), 1.07);
+        const trunk = outline(new THREE.Mesh(G('cactus', o.r, 1, o.r, () => new THREE.CapsuleGeometry(o.r * 0.55, 1.6, 6, 14)), toon(0x46b358)), 1.07);
         trunk.position.y = 1.2; trunk.castShadow = true; g.add(trunk);
+        if (LIB?.has('cactus')) return;
         for (const s of [-1, 1]) {
           const arm = outline(new THREE.Mesh(new THREE.CapsuleGeometry(o.r * 0.28, 0.6, 4, 10), toon(0x46b358)), 1.1);
           arm.position.set(0, 1.2 + s * 0.2, s * o.r * 0.75); arm.castShadow = true; g.add(arm);
@@ -229,11 +235,13 @@ export class Renderer {
       }
       const w = o.r * 1.75, h = big ? 1.9 : 1.4;
       const color = big ? th.wall : th.block;
-      const box = outline(new THREE.Mesh(new THREE.BoxGeometry(w, h, w), toon(color)), 1.05);
+      const crate = !big && MAP.theme !== 'snow';
+      const box = outline(new THREE.Mesh(G(crate ? 'crate' : 'wall', w, h, w, () => new THREE.BoxGeometry(w, h, w)), toon(color)), 1.05);
       box.position.y = h / 2; box.castShadow = true; box.receiveShadow = true; g.add(box);
       if (!big && MAP.theme !== 'snow') {
         // crate planks: banded edges + a diagonal brace on two faces
         const plankMat = toon(new THREE.Color(color).multiplyScalar(0.68));
+        if (LIB?.has('crateTrim')) { box.add(new THREE.Mesh(G('crateTrim', w, h, w), plankMat)); return; }
         for (const y of [h * 0.42, -h * 0.42]) for (const sd of [-1, 1]) {
           const a = new THREE.Mesh(new THREE.BoxGeometry(w * 1.02, 0.16, 0.08), plankMat); a.position.set(0, y, sd * w / 2); box.add(a);
           const b2 = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.16, w * 1.02), plankMat); b2.position.set(sd * w / 2, y, 0); box.add(b2);
@@ -263,7 +271,7 @@ export class Renderer {
       for (let k = 0; k < n; k++) {
         const a = (k / n) * Math.PI * 2, rr = k === 0 ? 0 : b.r * (0.45 + Math.random() * 0.3);
         const s = 0.55 + Math.random() * 0.35;
-        const ball = new THREE.Mesh(new THREE.SphereGeometry(s, 12, 10), k % 3 ? mat : mat2);
+        const ball = new THREE.Mesh(G('bushBall', s, s, s, () => new THREE.SphereGeometry(s, 12, 10)), k % 3 ? mat : mat2);
         ball.position.set(Math.cos(a) * rr, 0.75 + Math.random() * 0.35, Math.sin(a) * rr);
         ball.castShadow = true; g.add(ball);
         const blade = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.7, 5), mat2);

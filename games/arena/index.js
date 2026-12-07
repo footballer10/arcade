@@ -5,7 +5,7 @@
 import './tuning.js';
 import { Sim, CHARS, CHAR_KEYS, ARENA_R, WINS_TO_WIN, MOVE, CUBE, MAPS, MAP_KEYS, MAP, setMap, integrate, applyDash, zoneNextIn, clampTo, TELEPORT_MAX, BOMB_RANGE, WELL_RANGE, MUTATORS, MUT_KEYS, MUT, BOO_CD, cdRate } from './sim.js';
 import { botInput } from './bots.js';
-import { Renderer, cssColor } from './render.js';
+import { Renderer, cssColor, setArenaModels } from './render.js';
 import { encodeSnapshot, decodeSnapshot, encodeInput, decodeInput } from './net.js';
 import { sfx, unlockAudio, shutdownAudio } from './audio.js';
 import { AdaptiveDelay } from '../../core/interp.js';
@@ -67,6 +67,8 @@ export async function start(ctx) {
   ui.zone('bc').appendChild(hpEl);
 
   const gl = ctx.three.createRenderer({ antialias: true });
+  setArenaModels(await ctx.models(new URL('./models.glb', import.meta.url).href).catch(() => null));
+  ctx.onCleanup(() => setArenaModels(null));
   const renderer = new Renderer(gl, labels);
   const applyQ = () => { const q = ctx.quality(); gl.shadowMap.enabled = q.shadows; gl.setPixelRatio(Math.min(devicePixelRatio || 1, q.pixelRatio)); renderer.resize(); };
   applyQ();
