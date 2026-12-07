@@ -2,7 +2,7 @@
 // ink outlines, decoy objects, players (bean avatar, or the object they became), first-person seekers with a
 // squeaky hammer, third-person hiders, particles (poofs, stars, music notes), name tags and the blindfold.
 import * as THREE from 'three';
-import { Batch, KINDS, kindGeometry, disposeKindCache } from './props.js';
+import { Batch, KINDS, kindGeometry, disposeKindCache, setKindModels } from './props.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
@@ -86,7 +86,8 @@ function spriteTex(draw, size = 64) {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 
-export function createView(ctx) {
+export function createView(ctx, lib = null) {
+  setKindModels(lib);
   const renderer = ctx.three.createRenderer();
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
   const scene = new THREE.Scene();
@@ -598,7 +599,7 @@ export function createView(ctx) {
       for (const B of bodies.values()) { B.blob.removeFromParent(); if (B.hatMesh) ctx.avatar.dispose(B.hatMesh); ctx.avatar.dispose(B.av); B.hg.geo.dispose(); B.hg.line.dispose(); B.root.removeFromParent(); B.tag.remove(); }
       bodies.clear();
       if (vm) { vm.geo.geo.dispose(); vm.geo.line.dispose(); vm = null; }
-      disposeKindCache(kindCache);
+      disposeKindCache(kindCache); setKindModels(null);
       ctx.three.dispose(scene);
       for (const o of own) o.dispose?.();
       own.clear(); pool.length = 0;

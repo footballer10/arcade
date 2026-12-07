@@ -144,9 +144,35 @@ export const KINDS = [
 ];
 export const KIND_INDEX = Object.fromEntries(KINDS.map((k, i) => [k.id, i]));
 
+// Blender versions of the kinds (tools/blender/prophunt.py -> models.glb); the code builds above are the fallback.
+let LIB = null;
+export function setKindModels(lib) { LIB = lib; }
+// a Blender model -> { geo (vertex colours from its material colours + the same floor AO as Batch), line (ink shell) }
+function fromModel(id, t) {
+  const o = LIB.get(id), body = o.children.find((c) => c.isMesh && !c.userData.outline), ol = o.children.find((c) => c.userData.outline);
+  const geo = body.geometry.clone(), pos = geo.attributes.position, col = new Float32Array(pos.count * 3);
+  for (const g of geo.groups) {
+    _c.setHex(LIB.base[body.userData.mats[g.materialIndex]] ?? 0xffffff);
+    for (let i = g.start; i < g.start + g.count; i++) {
+      const v = geo.index.getX(i), y = pos.getY(v), u = Math.min(1, Math.max(0, y / 0.5)), k = 0.7 + 0.3 * u * u * (3 - 2 * u);
+      col[v * 3] = _c.r * k; col[v * 3 + 1] = _c.g * k; col[v * 3 + 2] = _c.b * k;
+    }
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.clearGroups(); geo.computeBoundingSphere();
+  let line = null;
+  if (ol) {
+    line = ol.geometry.clone(); const p = line.attributes.position, n = line.attributes.normal;
+    for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) + n.getX(i) * t, p.getY(i) + n.getY(i) * t, p.getZ(i) + n.getZ(i) * t);
+    line.deleteAttribute('normal'); line.computeBoundingSphere();
+  }
+  return { geo, line };
+}
 // One merged { geo, line } per kind, built on demand. Owned by the caller (call disposeKindCache at the end).
 export function kindGeometry(cache, k) {
-  if (!cache.has(k)) { const b = new Batch(0.016); KINDS[k].build(b); cache.set(k, b.build()); }
+  if (!cache.has(k)) {
+    if (LIB?.has(KINDS[k].id)) cache.set(k, fromModel(KINDS[k].id, 0.016));
+    else { const b = new Batch(0.016); KINDS[k].build(b); cache.set(k, b.build()); }
+  }
   return cache.get(k);
 }
 export function disposeKindCache(cache) { for (const { geo, line } of cache.values()) { geo?.dispose(); line?.dispose(); } cache.clear(); }

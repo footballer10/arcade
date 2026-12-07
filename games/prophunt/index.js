@@ -59,7 +59,8 @@ export async function start(ctx) {
   const blind = ui.el('div', 'pr-blind hidden', '<div class="mask"></div>'); const sniffEl = ui.el('div', 'pr-sniff hidden');
   ctx.container.append(cross, hint, vig, blind, sniffEl);
 
-  const gfx = createView(ctx);
+  const lib = await ctx.models(new URL('./models.glb', import.meta.url).href).catch(() => null);   // Blender disguises (tools/blender/prophunt.py)
+  const gfx = createView(ctx, lib);
   const sfx = createSound(ctx);
   ctx.on('resize', gfx.resize);
   ctx.on('settings', (k) => { if (k === 'quality') gfx.applyQ(); });
