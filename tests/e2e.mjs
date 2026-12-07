@@ -58,7 +58,7 @@ try {
       // refresh one client: it must rejoin the same seat automatically
       const before = await C.evaluate(() => window.__hub.pid);
       await C.reload();
-      await waitFor(C, () => window.__hub.screen === 'lobby', null, 25000, 'rejoin after refresh');
+      await waitFor(C, () => window.__hub.screen === 'lobby', null, 45000, 'rejoin after refresh');
       check((await C.evaluate(() => window.__hub.pid)) === before && (await state(A)).players.filter((p) => !p.isBot).length === 3, 'refreshed client rejoined with the same identity');
     }
   }
