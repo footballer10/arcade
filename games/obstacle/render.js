@@ -45,7 +45,7 @@ function canvasTex(w, h, draw, rep = true) {
 }
 const shade = (hex, k) => { const c = new THREE.Color(hex); return k > 0 ? c.lerp(new THREE.Color(0xffffff), k).getHex() : c.lerp(new THREE.Color(0x1d1633), -k).getHex(); };
 
-export function createView(ctx) {
+export function createView(ctx, lib = null) {
   const renderer = ctx.three.createRenderer();
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.NoToneMapping;
@@ -199,7 +199,8 @@ export function createView(ctx) {
   const spikeObjs = [], lavaObjs = [], bombObjs = [], swings = [], fanObjs = [], balls = [], arches = [], dyn = [], tiles = [], doors = [], belts = [], blinks = [], pads = [], spots = [], spinners = [], balloons = [];
   let crownObj = null, stageMats = [], geoCache = new Map(), crowd = null, flags = [];
   const SM = (m) => { stageMats.push(m); return m; };
-  const geo = (key, make) => { let g = geoCache.get(key); if (!g) { g = make(); geoCache.set(key, g); } return g; };
+  // Blender shapes (tools/blender/obstacle.py, named 'o_<key>') replace the code-made ones with the same key
+  const geo = (key, make) => { let g = geoCache.get(key); if (!g) { g = lib?.geometry('o_' + key)?.clone() || make(); geoCache.set(key, g); } return g; };
   const rbox = (w, h, d, r = 0.3) => { const rr = Math.max(0.02, Math.min(r, w / 2 - 0.01, h / 2 - 0.01, d / 2 - 0.01)); const seg = lowQ() ? 2 : 3; return geo(`rb${w.toFixed(2)},${h.toFixed(2)},${d.toFixed(2)},${rr.toFixed(2)},${seg}`, () => new RoundedBoxGeometry(w, h, d, seg, rr)); };
   const outlines = () => !lowQ();
   // ink outline with even thickness on every side

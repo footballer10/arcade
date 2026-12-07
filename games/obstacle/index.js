@@ -70,7 +70,8 @@ export async function start(ctx) {
   const tags = new Map();
   for (const p of ctx.players) { const t = ui.el('div', 'oc-tag'); t.textContent = p.name; t.style.setProperty('--c', p.colorCss); tagsEl.appendChild(t); tags.set(p.id, t); }
 
-  const gfx = createView(ctx);
+  const lib = await ctx.models(new URL('./models.glb', import.meta.url).href).catch(() => null);   // Blender shapes (tools/blender/obstacle.py)
+  const gfx = createView(ctx, lib);
   const sfx = createSound(ctx.audio);
   // reaching a checkpoint: confetti over the arch, a chime and a toast (counted so you know how far you are)
   function onCheckpoint(n, st) {
