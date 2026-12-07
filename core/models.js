@@ -95,6 +95,13 @@ export function loadModels(url, { joints = [] } = {}) {
         },
         /** Just the shape (merged, one piece) of a model with no joints, for a game that keeps its own materials/shaders. */
         geometry(name) { return models[name]?.children.find((c) => c.isMesh && !c.userData.outline)?.geometry || null; },
+        /** The shape with its part colours baked into a 'color' attribute (for games that merge / instance with vertexColors). */
+        colored(name) {
+          const body = models[name]?.children.find((c) => c.isMesh && !c.userData.outline); if (!body) return null;
+          const g = body.geometry.clone(), col = new Float32Array(g.attributes.position.count * 3), c = new THREE.Color();
+          for (const gr of g.groups) { c.setHex(base[body.userData.mats[gr.materialIndex]] ?? 0xffffff); for (let i = gr.start; i < gr.start + gr.count; i++) c.toArray(col, g.index.getX(i) * 3); }
+          g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.clearGroups(); return g;
+        },
         /** Many copies in one draw: an InstancedMesh (+ its outline, which follows it) for a model with no joints.
          *  Use setMatrixAt / instanceMatrix.needsUpdate / count as usual; setColorAt tints every part. */
         instanced(name, count, colors = {}) {

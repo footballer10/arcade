@@ -390,7 +390,11 @@ const TREES = {
   },
 };
 const treeGeoCache = {}, hullCache = new Map();
-const treeGeo = k => treeGeoCache[k] || (treeGeoCache[k] = TREES[k]());
+// Blender scenery (tools/blender/golf.py), set by index.js; copies are cached for the page like the code trees
+let LIB = null; const libGeo = {};
+export function setSceneryModels(lib) { LIB = lib; }
+const fromLib = (k, colored) => libGeo[k] || (LIB?.has(k) ? (libGeo[k] = colored ? LIB.colored(k) : LIB.geometry(k).clone()) : null);
+const treeGeo = k => fromLib(k, true) || treeGeoCache[k] || (treeGeoCache[k] = TREES[k]());
 const hullOf = (geo) => { let h = hullCache.get(geo); if (!h) { h = hullGeo(geo); hullCache.set(geo, h); keepGeos.add(h); } return h; };
 const leafMat = toon({ vertexColors: true });
 const glowLeafMat = new THREE.MeshBasicMaterial({ vertexColors: true });
@@ -438,9 +442,10 @@ export function buildScenery(hole, groundY, th) {
     for (let k = 0; k < n; k++) { const off = (R() - 0.5) * (T - 0.8); bushes.push([t.cx + dx * (T / 2 + 0.75) - dz * off, t.cz + dz * (T / 2 + 0.75) + dx * off]); }
   }
   const bc = new THREE.Color(th.bush), hsl = {}; bc.getHSL(hsl);
-  inst(bushGeo, bushMat, bushes, ([x, z]) => { const s = 0.7 + R() * 0.7; dummy.position.set(x, groundY + 0.3 * s, z); dummy.scale.set(s, s * 0.8, s); dummy.rotation.set(0, R() * 6, 0); col.setHSL(hsl.h + (R() - 0.5) * 0.05, hsl.s, hsl.l * (0.9 + R() * 0.2)); }, { ink: 0.035 });
+  const bushG = fromLib('bush') || bushGeo, rockG = fromLib('rock') || rockGeo; keepGeos.add(bushG); keepGeos.add(rockG);
+  inst(bushG, bushMat, bushes, ([x, z]) => { const s = 0.7 + R() * 0.7; dummy.position.set(x, groundY + 0.3 * s, z); dummy.scale.set(s, s * 0.8, s); dummy.rotation.set(0, R() * 6, 0); col.setHSL(hsl.h + (R() - 0.5) * 0.05, hsl.s, hsl.l * (0.9 + R() * 0.2)); }, { ink: 0.035 });
   const rc = new THREE.Color(th.rock);
-  inst(rockGeo, rockMat, pts(20, 1.5), ([x, z]) => { const s = 0.5 + R() * 1.6; dummy.position.set(x, groundY + 0.1, z); dummy.scale.set(s, s * 0.6, s); dummy.rotation.set(R(), R() * 6, R()); const v = 0.85 + R() * 0.3; col.copy(rc).multiplyScalar(v); }, { ink: 0.035 });
+  inst(rockG, rockMat, pts(20, 1.5), ([x, z]) => { const s = 0.5 + R() * 1.6; dummy.position.set(x, groundY + 0.1, z); dummy.scale.set(s, s * 0.6, s); dummy.rotation.set(R(), R() * 6, R()); const v = 0.85 + R() * 0.3; col.copy(rc).multiplyScalar(v); }, { ink: 0.035 });
   if (th.flowers) {
     const flowers = [];
     for (const [cx, cz] of pts(18, 1.2)) for (let k = 0; k < 14; k++) flowers.push([cx + (R() - 0.5) * 1.8, cz + (R() - 0.5) * 1.8]);

@@ -34,6 +34,8 @@ export async function start(ctx) {
   const esc = ui.esc;
   const EXTREME = ctx.bots.level.tier === 'extreme', EASY = ctx.bots.level.tier === 'easy';   // key stays 'hard' for Extreme, so everything else treats it as Hard
   const o = ctx.options;
+  G.setSceneryModels(await ctx.models(new URL('./models.glb', import.meta.url).href).catch(() => null));   // Blender trees (tools/blender/golf.py)
+  ctx.onCleanup(() => G.setSceneryModels(null));
   // ---------------------------------------------------------------- state
   const S = {
     isHost: net.isHost, myId: ctx.myId,
@@ -644,7 +646,7 @@ export async function start(ctx) {
     }
     const rs = G.railShadows(hole); if (rs) course.add(rs);
     G.inkCourse(course);
-    course.add(G.buildScenery(hole, gy, th));
+    course.add(G.buildScenery(hole, gy, th));   // trees / bushes / rocks: Blender models once loaded (G.setSceneryModels)
     const dir = G.applyTheme(th, themeCtx); weather.set(th.weather);
     const cx = (minX + maxX) / 2, cz = (minZ + maxZ) / 2, ext = Math.max(maxX - minX, maxZ - minZ) / 2 + 3;
     sun.position.set(cx + dir.x * 50, dir.y * 50, cz + dir.z * 50); sun.target.position.set(cx, 0, cz);
