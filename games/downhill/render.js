@@ -288,6 +288,11 @@ const spikyCone = (r, h, y, droop = 0.3, star = 0.6, seg = 12) => {
   g.computeVertexNormals(); g.translate(0, y, 0); return g;
 };
 
+// Blender props (games/downhill/models.glb); null = the code shapes below
+let LIB = null;
+export function setCourseModels(lib) { LIB = lib; }
+const libGeo = (k) => LIB?.geometry(k)?.clone() || null;
+
 export function buildCourse(course) {
   const group = new THREE.Group();
   const { groundH } = course;
@@ -396,6 +401,8 @@ export function buildCourse(course) {
     snowG = merge(tiers(8, 1.9, 9.2, 2.05, 0.38, 0.42, 0.22, 0.62));
     trunkG = new THREE.CylinderGeometry(0.16, 0.3, 2.4, 7); trunkG.translate(0, 1.2, 0);
   }
+  { const k = pine ? 'pine' : 'spruce', f = libGeo(k + 'Fol'), sn = libGeo(k + 'Snow'), tr = libGeo(k + 'Trunk');
+    if (f && sn && tr) { foliageG.dispose(); snowG.dispose(); trunkG.dispose(); foliageG = f; snowG = sn; trunkG = tr; } }
   const fol = new THREE.InstancedMesh(foliageG, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, flatShading: true }), trees.length);
   const snw = new THREE.InstancedMesh(snowG, new THREE.MeshStandardMaterial({ color: 0xe9eef5, roughness: 0.9, flatShading: true }), trees.length);
   const trk = new THREE.InstancedMesh(trunkG, new THREE.MeshStandardMaterial({ color: pine ? 0x6a4a35 : 0x4a3a30, roughness: 1 }), trees.length);
@@ -414,9 +421,10 @@ export function buildCourse(course) {
 
   // ---- Rocks with snow caps
   const rocks = course.obstacles.filter(o => o.type === 'rock');
-  const rockG = new THREE.DodecahedronGeometry(1, 1);
+  let rockG = new THREE.DodecahedronGeometry(1, 1);
   { const a = rockG.attributes.position; for (let i = 0; i < a.count; i++) { const f = 0.85 + ((Math.sin(i * 12.9898) * 43758.5) % 1 + 1) % 1 * 0.3; a.setXYZ(i, a.getX(i) * f, a.getY(i) * f, a.getZ(i) * f); } rockG.computeVertexNormals(); }
-  const capG = new THREE.SphereGeometry(1, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2.6);
+  let capG = new THREE.SphereGeometry(1, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2.6);
+  { const r = libGeo('rock'), c = libGeo('rockCap'); if (r && c) { rockG.dispose(); capG.dispose(); rockG = r; capG = c; } }
   const n = Math.max(1, rocks.length);
   const rockM = new THREE.InstancedMesh(rockG, new THREE.MeshStandardMaterial({ color: 0x6f7a89, roughness: 0.95, flatShading: true }), n);
   const capM = new THREE.InstancedMesh(capG, new THREE.MeshStandardMaterial({ color: 0xf6f9ff, roughness: 0.8 }), n);
@@ -795,7 +803,9 @@ export function makeRider(cls, color, name, ghost = false, hat = null) {
 
   let poles = null;
   if (cls === 'ski') {
+    const sb = libGeo('skiBody'), st = libGeo('skiTip');
     for (const sx of [-0.15, 0.15]) {
+      if (sb && st) { inner.add(mk(sx < 0 ? sb : sb.clone(), dark, sx, 0, 0)); inner.add(mk(sx < 0 ? st : st.clone(), bright, sx, 0, 0)); continue; }
       inner.add(mk(new THREE.BoxGeometry(0.11, 0.035, 1.5), dark, sx, 0.03, -0.1));
       const tip = mk(new THREE.BoxGeometry(0.11, 0.035, 0.42), bright, sx, 0.07, 0.83); tip.rotation.x = -0.28; inner.add(tip);
     }
@@ -805,6 +815,10 @@ export function makeRider(cls, color, name, ghost = false, hat = null) {
       pg.add(mk(geo, dark)); pg.add(mk(new THREE.CylinderGeometry(0.06, 0.06, 0.02, 8), bright, 0, -0.98, 0));
       return pg;
     });
+  } else if (LIB?.has('boardDeck')) {
+    inner.add(mk(libGeo('boardDeck'), dark)); inner.add(mk(libGeo('boardNose'), bright));
+    body.rotation.y = Math.PI / 2 - 0.25;
+    legL.thigh.position.x = -0.24; legR.thigh.position.x = 0.24;
   } else {
     const deck = mk(new THREE.CapsuleGeometry(0.15, 1.2, 4, 12), dark, 0, 0.04, 0);
     deck.rotation.x = Math.PI / 2; deck.scale.set(1.3, 1, 0.2); inner.add(deck);

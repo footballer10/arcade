@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import './tuning.js';
 import { makeCourse, mulberry32, MAPS, MAP_IDS } from './course.js';
 import { CLASSES, newEntity, stepEntity, bump, botInput, newBrain, sanitizeInput, packInput, trickName, landingPreview, grabValue, GRAB_KEYS, ITEMS, snowballHit, iceHit } from './physics.js';
-import { createRenderer, buildCourse, disposeGroup, makeRider, poseRider, COLORS, Spray, makeMinimap, Trails, AirGuide, buildItemBoxes, spinItemBoxes, Snowballs, IcePatches } from './render.js';
+import { createRenderer, buildCourse, setCourseModels, disposeGroup, makeRider, poseRider, COLORS, Spray, makeMinimap, Trails, AirGuide, buildItemBoxes, spinItemBoxes, Snowballs, IcePatches } from './render.js';
 import { sfx, setRide, shutdown as audioShutdown } from './audio.js';
 import { AdaptiveDelay } from '../../core/interp.js';
 export { manifest } from './manifest.js';
@@ -41,6 +41,8 @@ const CSS = `
 
 export async function start(ctx) {
   const { net, ui, input } = ctx;
+  setCourseModels(await ctx.models(new URL('./models.glb', import.meta.url).href).catch(() => null));
+  ctx.onCleanup(() => setCourseModels(null));
   // ---------------------------------------------------------------- DOM + renderer
   const style = document.createElement('style'); style.textContent = CSS; ctx.container.appendChild(style);
   const R3 = ctx.three.createRenderer({ antialias: true });
